@@ -15,6 +15,10 @@ window.WEDDING = {
   bride: { en: "Himabindu", te: "హిమబిందు" },
   hashtag: "#Himalithed",
 
+  // Background music: an audio file (.m4a or .mp3) in the audio/ folder, looped and on by default (guests can turn it off with the music button).
+  // Leave it "" to hide the button. "Tamil Dawn Journey" by OpenMindAudio, from Pixabay (Pixabay Content License).
+  music: "audio/tamil-dawn-journey.m4a",
+
   // Shown on the cover and the back cover
   coverPhoto: "images/album/cover.jpg",
   coverPhotoAlt: "Himabindu standing on the white temple steps, her saree in the wind, Lalith sitting below",
@@ -159,16 +163,6 @@ window.WEDDING = {
 
   // ---- Pre-wedding: the rest of the shoot, as loose prints in a sideways reel ----
   prints: [
-    ["images/album/market-1.jpg", "At a green doorway, she sits and he stands beside her"],
-    ["images/album/market-4.jpg", "Two moments at the market and by a striped temple wall"],
-    ["images/album/market-6.jpg", "Holding hands, in black and white"],
-    ["images/album/temple-8.jpg", "Walking down the temple steps hand in hand"],
-    ["images/album/temple-9.jpg", "Holding hands in front of the white marble temple"],
-    ["images/album/temple-3.jpg", "Standing apart on the wide temple steps"],
-    ["images/album/temple-5.jpg", "Sitting together on the steps"],
-    ["images/album/reception.jpg", "Sitting together on the temple steps, she in a red silk saree"],
-    ["images/album/temple-6.jpg", "She smiles down at him, in black and white"],
-    ["images/album/temple-7.jpg", "Smiling together, in black and white"],
     ["images/album/pre-01.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-02.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-03.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
@@ -182,7 +176,8 @@ window.WEDDING = {
     ["images/album/pre-11.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-12.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-13.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
-    ["images/album/pre-14.jpg", "Lalith and Himabindu, from their pre-wedding shoot"]
+    ["images/album/pre-14.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
+    ["images/album/pre-15.jpg", "Lalith and Himabindu, from their pre-wedding shoot"]
   ],
 
   // ---- The back cover ----

@@ -37,15 +37,31 @@ html[lang="te"] body { line-height: 1.7; }
 html[lang="te"] .display { font-family: var(--display-te); letter-spacing: 0; }
 
 .skip {
-  position: fixed; left: 12px; top: -60px; z-index: 30;
+  position: fixed; left: 12px; top: -60px; z-index: 60;
   padding: 10px 14px; background: var(--gold); color: var(--maroon-deep);
   font-weight: 600; text-decoration: none; border-radius: 3px;
 }
 .skip:focus { top: 12px; }
 
+/* ---------- Nazar: the evil-eye charm swinging from the top left corner ---------- */
+.nazar {
+  position: fixed; top: 0; left: clamp(18px, 4vw, 40px); z-index: 50;
+  width: clamp(38px, 9.5vw, 50px); pointer-events: none;
+  transform-origin: 50% 0; animation: nazar-sway 4.5s ease-in-out infinite;
+  filter: drop-shadow(0 6px 8px rgba(20, 4, 8, 0.45));
+}
+.nazar svg { display: block; width: 100%; height: auto; overflow: visible; }
+.nazar__cord { stroke: var(--gold); stroke-width: 1.4; }
+.nazar__bead { fill: var(--gold-hi); stroke: var(--gold-lo); stroke-width: 0.8; }
+@keyframes nazar-sway { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
+@media (prefers-reduced-motion: reduce) { .nazar { animation: none; } }
+
 /* ---------- Language switch: the chosen side is stamped in foil ---------- */
-.lang {
+.corner {
   position: fixed; top: max(14px, env(safe-area-inset-top)); right: 14px; z-index: 20;
+  display: flex; align-items: center; gap: 8px;
+}
+.lang {
   display: flex; padding: 3px; gap: 2px;
   background: rgba(46, 8, 17, 0.82); border: 1px solid rgba(201, 162, 74, 0.6); border-radius: 999px;
 }
@@ -57,6 +73,25 @@ html[lang="te"] .display { font-family: var(--display-te); letter-spacing: 0; }
 }
 .lang button[aria-pressed="true"] { background: linear-gradient(var(--gold-hi), var(--gold)); color: var(--maroon-deep); }
 .lang button:not([aria-pressed="true"]):hover { background: rgba(201, 162, 74, 0.16); }
+
+/* Music: a foil disc beside the language switch; the note becomes moving bars while it plays. */
+.music {
+  display: grid; place-items: center; width: 50px; height: 50px; padding: 0; cursor: pointer;
+  color: var(--gold); background: rgba(46, 8, 17, 0.82); border: 1px solid rgba(201, 162, 74, 0.6); border-radius: 50%;
+  transition: background-color 250ms var(--ease-out), color 250ms var(--ease-out);
+}
+.music[hidden] { display: none; }
+.music svg { width: 22px; height: 22px; grid-area: 1 / 1; }
+.music:hover { background: rgba(74, 15, 28, 0.9); }
+.music[aria-pressed="true"] { background: linear-gradient(var(--gold-hi), var(--gold)); color: var(--maroon-deep); }
+.music__bars { display: none; fill: currentColor; }
+.music[aria-pressed="true"] .music__note { display: none; }
+.music[aria-pressed="true"] .music__bars { display: block; }
+.music__bars rect { transform-origin: 50% 50%; transform-box: fill-box; animation: music-bar 900ms ease-in-out infinite alternate; }
+.music__bars rect:nth-child(2) { animation-delay: -300ms; }
+.music__bars rect:nth-child(3) { animation-delay: -600ms; }
+@keyframes music-bar { from { transform: scaleY(0.35); } to { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) { .music__bars rect { animation: none; } }
 
 /* ---------- Stages ---------- */
 .stage { position: relative; }
@@ -181,6 +216,9 @@ html[lang="te"] .page .name { font-family: var(--display-te); }
 .page--still .polaroid:nth-child(3) { inset: auto auto 18% 5%; }
 .page--still .polaroid:nth-child(4) { inset: 26% 6% auto auto; }
 
+/* Falling gold foil over the whole page (script.js glitter); under the language switch, never takes a tap. */
+.glitter { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 15; pointer-events: none; }
+
 /* ---------- The gold album frame, drawn around every page ---------- */
 .frame { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 40; pointer-events: none; overflow: visible; }
 .frame rect { fill: none; stroke: var(--gold); stroke-dasharray: 1; }
@@ -262,6 +300,30 @@ html[lang="te"] .countdown .label { letter-spacing: 0; text-transform: none; fon
 .back .blessing { font-size: 1.625rem; color: var(--cream); line-height: 1.2; }
 .back .names { font-size: clamp(2.5rem, 12vw, 3.75rem); }
 .back .tag { font-weight: 600; letter-spacing: 0.08em; color: var(--gold-hi); }
+
+/* ---------- Gold foil lettering ----------
+   Every gold display line is cut from a foil sweep (repeated once per line, so each line catches the
+   light the same way) and lifted off the photo: a pale rim on top, a two-step bronze edge below, then
+   a soft cast shadow. drop-shadow, not text-shadow, because the glyphs themselves are transparent. */
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .title, .time, .page--cover .te-title, .names .nm, .names .amp, .date, .page .name,
+  .countdown .digit, .married, .reel__head h2 {
+    background-image: linear-gradient(180deg, #fff4c8 0%, #f6d77e 26%, #d4a640 48%, #b8862c 56%, #f0cf78 70%, #fbe7a6 84%, #a97a26 100%);
+    background-size: 100% 1lh; background-repeat: repeat-y;
+    -webkit-background-clip: text; background-clip: text;
+    color: transparent; -webkit-text-fill-color: transparent;
+  }
+  /* The names are foiled name by name: a foil heading would also paint its hidden " and " for screen readers. */
+  .names .nm, .names .amp { background-size: 100% 100%; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .names .amp { background-image: linear-gradient(180deg, #f6d77e, #c99a3a 55%, #8f6620); }
+  .title, .time, .page--cover .te-title, .names, .date, .page .name, .countdown .digit, .married, .reel__head h2 {
+    text-shadow: none;
+    filter: drop-shadow(0 -0.5px 0 rgba(255, 246, 210, 0.55)) drop-shadow(0 1px 0 #7a5214)
+      drop-shadow(0 1px 0 #4f320a) drop-shadow(0 4px 6px rgba(20, 4, 8, 0.55));
+  }
+}
+/* Small gold labels stay solid for legibility, in a richer gold with a slight raised edge. */
+.back .tag, .btn--line, .links a:hover { color: #f3d37c; text-shadow: 0 1px 0 #5a3a0c, 0 2px 6px rgba(20, 4, 8, 0.5); }
 
 .noscript { max-width: 36rem; margin: 0 auto; padding: 48px 20px; }
 .noscript h1 { font: 400 2.5rem/1.1 var(--display); color: var(--gold-hi); margin-bottom: 16px; }

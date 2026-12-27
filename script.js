@@ -28,6 +28,7 @@
     minutes: { en: "minutes", te: "నిమిషాలు" },
     married: { en: "Married on 21 February 2027", te: "21 ఫిబ్రవరి 2027న వివాహం జరిగింది" },
     before: { en: "Pre-Wedding", te: "ప్రీ-వెడ్డింగ్" },
+    music: { en: "Music", te: "సంగీతం" },
     rsvp: { en: "RSVP on WhatsApp", te: "వాట్సాప్‌లో తెలియజేయండి" },
     venue: { en: "Venue", te: "వేదిక" }
   };
@@ -113,7 +114,7 @@
       {
         cover: true, photo: W.coverPhoto, alt: W.coverPhotoAlt, focus: W.coverPhotoFocus, label: t(W.title),
         top: `<p class="te-title" lang="te">${esc(W.title.te)}</p><p class="families">${tx(W.families)}</p>
-              <h1 class="names display">${tx(W.groom)}<span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span>${tx(W.bride)}</h1>
+              <h1 class="names display"><span class="nm">${tx(W.groom)}</span><span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span><span class="nm">${tx(W.bride)}</span></h1>
               <p class="date display">${esc(W.dateShort)}</p><p class="where">${tx(W.coverLine)}</p>`,
         // Only the action sits low: the couple stand in the lower half of the cover photo.
         bottom: `<div>${saveButton(UI.save)}</div>${saveNote}<p class="hint" aria-hidden="true">${tx(UI.scroll)} ${ICON.down}</p>`
@@ -198,7 +199,7 @@
           <article class="page">
             <div class="page__blur" aria-hidden="true" style="background-image:url('${esc(c.photo)}')"></div>
             <img class="print" src="${esc(c.photo)}" alt="${esc(c.photoAlt)}"${c.photoFocus ? ` style="object-position:${esc(c.photoFocus)}"` : ""} loading="lazy" decoding="async" />
-            ${words("bottom", `<p class="blessing display">${tx(c.blessing)}</p><p class="names display">${tx(W.groom)}<span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span>${tx(W.bride)}</p><p class="date display">${esc(W.dateShort)}</p><p class="tag">${esc(W.hashtag)}</p><div>${saveButton(UI.save)}</div>${rsvpButton()}${saveNote}`)}
+            ${words("bottom", `<p class="blessing display">${tx(c.blessing)}</p><p class="names display"><span class="nm">${tx(W.groom)}</span><span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span><span class="nm">${tx(W.bride)}</span></p><p class="date display">${esc(W.dateShort)}</p><p class="tag">${esc(W.hashtag)}</p><div>${saveButton(UI.save)}</div>${rsvpButton()}${saveNote}`)}
           </article>
           ${frameSvg}
         </div>
@@ -210,6 +211,7 @@
   function render() {
     document.documentElement.lang = lang;
     document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    document.querySelector(".music").setAttribute("aria-label", t(UI.music));
     const pages = filmPages();
     pageCount = pages.length;
     album.innerHTML = filmSection(pages) + reelSection() + backSection();
@@ -443,8 +445,69 @@
     }
   }
 
+  // Gold foil flakes drift down over the whole page; scrolling stirs them faster.
+  function glitter() {
+    const canvas = document.createElement("canvas");
+    canvas.className = "glitter";
+    canvas.setAttribute("aria-hidden", "true");
+    document.body.append(canvas);
+    const ctx = canvas.getContext("2d");
+    const GOLDS = ["#c9a24a", "#d9b65c", "#e8c46a", "#a8842f"];
+    let w = 0, h = 0, dpr = 1, lastY = scrollY, stir = 0;
+    const flakes = [];
+    const spawn = (y) => ({
+      x: Math.random() * w, y,
+      size: 3 + Math.random() * 4.5,
+      fall: 16 + Math.random() * 24, // px a second while the page is still
+      sway: Math.random() * Math.PI * 2, swaySpeed: 0.5 + Math.random() * 1.1,
+      spin: Math.random() * Math.PI * 2, spinSpeed: 1.2 + Math.random() * 2.8,
+      color: GOLDS[Math.floor(Math.random() * GOLDS.length)],
+    });
+    function resize() {
+      dpr = Math.min(devicePixelRatio || 1, 2);
+      w = innerWidth; h = innerHeight;
+      canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+      const count = Math.round(clamp((w * h) / 11000, 36, 90));
+      while (flakes.length < count) flakes.push(spawn(Math.random() * h));
+      flakes.length = count;
+    }
+    resize();
+    addEventListener("resize", resize);
+    return (dt) => {
+      const speed = Math.abs(scrollY - lastY) / dt; // px a second
+      lastY = scrollY;
+      stir += (Math.min(speed, 3000) - stir) * Math.min(1, dt * 5);
+      const boost = 1 + Math.min(stir / 300, 5);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const f of flakes) {
+        f.y += f.fall * boost * dt;
+        f.sway += f.swaySpeed * dt;
+        f.spin += f.spinSpeed * boost * dt;
+        if (f.y > h + 12) Object.assign(f, spawn(-12));
+        // Turning foil: thin and dim edge-on, wide and bright face-on.
+        const face = Math.abs(Math.cos(f.spin));
+        const tilt = Math.sin(f.sway) * 0.6;
+        ctx.setTransform(dpr * Math.cos(tilt), dpr * Math.sin(tilt), -dpr * Math.sin(tilt), dpr * Math.cos(tilt),
+          dpr * (f.x + Math.sin(f.sway) * 14), dpr * f.y);
+        ctx.globalAlpha = 0.4 + 0.55 * face;
+        ctx.fillStyle = face > 0.93 ? "#ffe7a3" : f.color; // the glint as a flake turns to face you
+        ctx.fillRect(-f.size / 2, (-f.size * Math.max(face, 0.12)) / 2, f.size, f.size * Math.max(face, 0.12));
+      }
+    };
+  }
+  const drawGlitter = reduced ? null : glitter();
+
   const lenis = !reduced && window.Lenis ? new window.Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 }) : null;
-  const loop = (time) => { lenis?.raf(time); frame(); requestAnimationFrame(loop); };
+  let lastTime = 0;
+  const loop = (time) => {
+    lenis?.raf(time);
+    frame();
+    // dt is capped so a tab coming back from the background does not jump every flake.
+    if (lastTime) drawGlitter?.(Math.min(0.05, Math.max(0.001, (time - lastTime) / 1000)));
+    lastTime = time;
+    requestAnimationFrame(loop);
+  };
 
   // The skip link goes to the Muhurtham page's save-the-dates button (focusing it scrolls there).
   document.addEventListener("click", (ev) => {
@@ -462,6 +525,53 @@
       render();
       bind();
     }));
+
+  // ---------- Music ----------
+  // On by default. Browsers refuse sound before the guest touches the page, so if the first try is refused
+  // it starts on their first tap or key press instead. A guest who turns it off keeps it off, on later visits too.
+  const MUSIC_KEY = "himalithed-music";
+  const musicBtn = document.querySelector(".music");
+  if (W.music) {
+    const music = new Audio();
+    music.src = W.music;
+    music.loop = true;
+    musicBtn.hidden = false;
+    const giveUp = (err) => { console.warn("Music could not play:", W.music, err); musicBtn.hidden = true; musicBtn.setAttribute("aria-pressed", "false"); };
+    const remember = (v) => { try { localStorage.setItem(MUSIC_KEY, v); } catch { /* storage blocked: the choice lasts this visit */ } };
+    // A refusal to play without a tap is expected; anything else means the file itself is the problem.
+    const tryPlay = () => music.play().catch((err) => { if (err.name !== "NotAllowedError") giveUp(err); });
+    music.addEventListener("play", () => musicBtn.setAttribute("aria-pressed", "true"));
+    music.addEventListener("pause", () => musicBtn.setAttribute("aria-pressed", "false"));
+    music.addEventListener("error", () => giveUp(music.error));
+
+    const GESTURES = ["pointerdown", "keydown", "touchend"];
+    const stopWaiting = () => GESTURES.forEach((ev) => removeEventListener(ev, onFirstGesture, true));
+    function onFirstGesture(ev) {
+      if (ev.target.closest?.(".music")) return; // the button's own click decides
+      stopWaiting();
+      if (music.paused) tryPlay();
+    }
+
+    musicBtn.addEventListener("click", () => {
+      stopWaiting();
+      if (music.paused) { remember("on"); music.play().catch(giveUp); }
+      else { remember("off"); music.pause(); }
+    });
+
+    let off = false;
+    try { off = localStorage.getItem(MUSIC_KEY) === "off"; } catch { /* storage blocked: default on */ }
+    if (!off) {
+      GESTURES.forEach((ev) => addEventListener(ev, onFirstGesture, { capture: true, passive: true }));
+      music.play().then(stopWaiting, (err) => { if (err.name !== "NotAllowedError") { stopWaiting(); giveUp(err); } });
+    }
+
+    // Quiet in a background tab; back on return only if it was playing.
+    let resume = false;
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { resume = !music.paused; music.pause(); }
+      else if (resume) tryPlay();
+    });
+  }
 
   let resizeTimer = 0;
   wide.addEventListener("change", refresh);
