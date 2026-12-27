@@ -1,0 +1,9 @@
+# Original camera files (9-12 MB each, with location metadata); the site uses images/album/
+images/couple pics/
+.playwright-mcp/
+.claude/settings.local.json
+.DS_Store
+images/raw pics/
+images/cafe pics/
+images/white temple pics /
+images/pre-wedding/

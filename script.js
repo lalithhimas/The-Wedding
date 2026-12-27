@@ -1,308 +1,473 @@
-(function () {
-  const W = window.WEDDING || {};
-  const $ = (id) => document.getElementById(id);
-  const text = (id, value) => { const el = $(id); if (el) el.textContent = value || ""; };
-  const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const mapsUrl = (q) => "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(q);
+/* The album: renders every page from config.js, then one scroll loop drives it.
+   The first six pages are one pinned "film": each print rises over the last, settles,
+   and its words write themselves onto the photo. Then the reel of prints, then the back cover. */
+(() => {
+  "use strict";
 
-  /* ---------- Fill content ---------- */
-  document.title = `${W.groom} & ${W.bride} — Wedding Invitation`;
-  text("heroGroom", W.groom); text("heroBride", W.bride);
-  text("heroDate", W.weddingDateText);
-  text("hostLine", W.hostLine);
-  text("inviteLine", W.inviteLine);
-  text("nameGroom", W.groom); text("nameBride", W.bride);
-  text("groomParents", W.groomParents); text("brideParents", W.brideParents);
-  text("closeGroom", W.groom); text("closeBride", W.bride);
+  const W = window.WEDDING;
+  const album = document.getElementById("album");
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* ---------- Painting stories: pinned painting, zoom into the figure, blur the rest ---------- */
-  const storiesWrap = $("stories");
-  const stories = [];
-  const clamp01 = (v) => Math.min(1, Math.max(0, v));
-  const ease = (t) => t < .5 ? 4*t*t*t : 1 - Math.pow(-2*t + 2, 3) / 2;
+  // ---------- Language ----------
+  const LANG_KEY = "himalithed-lang";
+  let lang = "en";
+  try { lang = localStorage.getItem(LANG_KEY) === "te" ? "te" : "en"; } catch { /* storage blocked: default to English */ }
 
-  function buildStory(key, name, parents) {
-    const src = W[key + "Image"];
-    if (!src) return;
-    const focus = Object.assign({ x: .5, y: .5, size: .5 }, W[key + "Focus"] || {});
-    const sec = document.createElement("section");
-    sec.className = "story"; sec.id = key;
-    sec.setAttribute("aria-label", name);
-    // Mask that keeps the figure sharp: an ellipse around the focus point, in picture coordinates
-    sec.innerHTML = `
-      <div class="story-stage">
-        <div class="story-canvas">
-          <img class="story-sharp" alt="">
-          <img class="story-blur" alt="" aria-hidden="true">
-          <img class="story-focus" alt="" aria-hidden="true">
-        </div>
-        <div class="story-vignette" aria-hidden="true"></div>
-        <div class="story-fade story-fade-top" aria-hidden="true"></div>
-        <div class="story-fade story-fade-bottom" aria-hidden="true"></div>
-        ${key === "bride"
-  ? '<div class="story-label">The Bride</div>'
-  : key === "groom"
-    ? '<div class="story-label">The Groom</div>'
-    : ""}
-        <div class="panel story-card">
-          <p class="person-name"></p>
-          <p class="lead"></p>
+  /** A config value is either one string or { en, te }. */
+  const t = (v) => (v == null ? "" : typeof v === "string" ? v : v[lang] || v.en || "");
+
+  const UI = {
+    save: { en: "Save the dates", te: "తేదీలు సేవ్ చేయండి" },
+    saveBoth: { en: "Save both dates", te: "రెండు తేదీలు సేవ్ చేయండి" },
+    saved: { en: "Calendar file downloaded. Open it to add the dates.", te: "క్యాలెండర్ ఫైల్ డౌన్‌లోడ్ అయింది. తెరిచి తేదీలు జోడించండి." },
+    google: { en: "Google Calendar", te: "గూగుల్ క్యాలెండర్" },
+    scroll: { en: "Scroll to open the album", te: "ఆల్బమ్ తెరవడానికి క్రిందికి జరపండి" },
+    directions: { en: "Open directions", te: "దారి చూడండి" },
+    days: { en: "days", te: "రోజులు" },
+    hours: { en: "hours", te: "గంటలు" },
+    minutes: { en: "minutes", te: "నిమిషాలు" },
+    married: { en: "Married on 21 February 2027", te: "21 ఫిబ్రవరి 2027న వివాహం జరిగింది" },
+    before: { en: "Pre-Wedding", te: "ప్రీ-వెడ్డింగ్" },
+    rsvp: { en: "RSVP on WhatsApp", te: "వాట్సాప్‌లో తెలియజేయండి" },
+    venue: { en: "Venue", te: "వేదిక" }
+  };
+
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+  const tx = (v) => esc(t(v));
+
+  const ICON = {
+    calendar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg>',
+    pin: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.4"/></svg>',
+    chat: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 19.5 5.3 16A8 8 0 1 1 8 18.7Z"/></svg>',
+    down: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>'
+  };
+
+  // ---------- Dates and calendar ----------
+  const events = W.events.filter((e) => e.start).sort((a, b) => Date.parse(a.start) - Date.parse(b.start));
+  const coupleEn = `${W.groom.en} & ${W.bride.en}`;
+  const venueEn = `${W.venue.name.en}, ${W.venue.address.en}`;
+  const mapUrl = W.venue.mapLink || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(venueEn)}`;
+  const rsvpUrl = W.rsvp.whatsapp ? `https://wa.me/${encodeURIComponent(W.rsvp.whatsapp)}?text=${encodeURIComponent(W.rsvp.message)}` : "";
+
+  const utc = (iso) => new Date(iso).toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+  const icsText = (s) => String(s).replace(/[\\,;]/g, (c) => "\\" + c).replace(/\n/g, "\\n");
+
+  function buildIcs() {
+    const stamp = utc(new Date().toISOString());
+    const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Himalithed//Wedding invitation//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH"];
+    for (const e of events) {
+      lines.push(
+        "BEGIN:VEVENT",
+        `UID:${utc(e.start)}-${e.name.en.toLowerCase().replace(/\W+/g, "-")}@himalithed`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART:${utc(e.start)}`,
+        `DTEND:${utc(e.end || e.start)}`,
+        `SUMMARY:${icsText(`${t(e.name)} · ${coupleEn}`)}`,
+        `LOCATION:${icsText(venueEn)}`,
+        `URL:${location.href.split("#")[0]}`,
+        "END:VEVENT"
+      );
+    }
+    lines.push("END:VCALENDAR");
+    return lines.join("\r\n") + "\r\n";
+  }
+
+  // shortcut: a Blob download; some Android browsers save the file instead of opening Calendar,
+  // which is why the Muhurtham page also offers per-event Google Calendar links.
+  function saveDates(note) {
+    const url = URL.createObjectURL(new Blob([buildIcs()], { type: "text/calendar;charset=utf-8" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "Lalith-Himabindu-wedding.ics" });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    if (note) note.textContent = t(UI.saved);
+  }
+
+  const googleUrl = (e) =>
+    "https://calendar.google.com/calendar/render?action=TEMPLATE" +
+    `&text=${encodeURIComponent(`${t(e.name)} · ${coupleEn}`)}` +
+    `&dates=${utc(e.start)}/${utc(e.end || e.start)}` +
+    `&location=${encodeURIComponent(venueEn)}`;
+
+  const saveButton = (label) => `<button type="button" class="btn btn--foil" data-save>${ICON.calendar}${tx(label)}</button>`;
+  const saveNote = '<p class="save-note" role="status"></p>';
+  const googleLinks = () =>
+    `<p class="links">${events.map((e) => `<a href="${esc(googleUrl(e))}" target="_blank" rel="noopener">${tx(UI.google)}: ${tx(e.name)}</a>`).join("")}</p>`;
+  const rsvpButton = () => (rsvpUrl ? `<div><a class="btn btn--line" href="${esc(rsvpUrl)}" target="_blank" rel="noopener">${ICON.chat}${tx(UI.rsvp)}</a></div>` : "");
+
+  // ---------- Pages ----------
+  // Every page is a photo with its words set on it: a top block and an optional bottom block.
+  // Each child of a block is one line that writes itself in.
+  function filmPages() {
+    const inv = W.invitation;
+    const invLines = (inv.lines[lang] || inv.lines.en)
+      .map((l) => (l === "{groom}" ? `<p class="name">${tx(W.groom)}</p>` : l === "{bride}" ? `<p class="name">${tx(W.bride)}</p>` : l.includes("\n") ? `<p class="stack">${esc(l).replaceAll("\n", "<br>")}</p>` : `<p>${esc(l)}</p>`))
+      .join("");
+    const d = W.datePage;
+    const unit = (key) => `<div class="unit"><span class="digits" data-unit="${key}"></span><span class="label">${tx(UI[key])}</span></div>`;
+    const v = W.venue;
+    const good = (W.goodToKnow || []).filter((g) => t(g.title));
+
+    return [
+      {
+        cover: true, photo: W.coverPhoto, alt: W.coverPhotoAlt, focus: W.coverPhotoFocus, label: t(W.title),
+        top: `<p class="te-title" lang="te">${esc(W.title.te)}</p><p class="families">${tx(W.families)}</p>
+              <h1 class="names display">${tx(W.groom)}<span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span>${tx(W.bride)}</h1>
+              <p class="date display">${esc(W.dateShort)}</p><p class="where">${tx(W.coverLine)}</p>`,
+        // Only the action sits low: the couple stand in the lower half of the cover photo.
+        bottom: `<div>${saveButton(UI.save)}</div>${saveNote}<p class="hint" aria-hidden="true">${tx(UI.scroll)} ${ICON.down}</p>`
+      },
+      {
+        photo: inv.photo, alt: inv.photoAlt, focus: inv.photoFocus, polaroids: inv.polaroids, cls: "page--invite", label: t(W.title),
+        top: invLines,
+        bottom: `<p class="closing-line">${tx(inv.closing)}</p>`
+      },
+      {
+        still: true, photo: d.photo, alt: d.photoAlt, focus: d.photoFocus, polaroids: d.polaroids, label: t(d.heading),
+        top: `<h2 class="title display">${tx(d.heading)}</h2><p class="lead">${tx(d.long)}</p>`,
+        bottom: `<div class="countdown" role="timer" aria-live="off">${unit("days")}${unit("hours")}${unit("minutes")}</div><p class="married" hidden>${tx(UI.married)}</p>`
+      },
+      ...events.map((e, i) => ({
+        photo: e.photo, alt: e.photoAlt, focus: e.photoFocus, polaroids: e.polaroids, polaroidsAt: e.polaroidsAt, label: t(e.name),
+        top: `<h2 class="title display">${tx(e.name)}</h2><p class="lead">${tx(e.day)}</p><p class="time display">${tx(e.time)}</p><p class="where">${tx(W.venue.name)}, ${tx(W.venue.address)}</p>`,
+        bottom: i === events.length - 1 ? `<div id="save">${saveButton(UI.saveBoth)}</div>${googleLinks()}${saveNote}` : ""
+      })),
+      {
+        photo: v.photo, alt: v.photoAlt, focus: v.photoFocus, polaroids: v.polaroids, label: t(UI.venue),
+        top: `<h2 class="title display">${tx(v.name)}</h2><p class="lead">${tx(v.address)}</p>
+              <div><a class="btn btn--line" href="${esc(mapUrl)}" target="_blank" rel="noopener">${ICON.pin}${tx(UI.directions)}</a></div>
+              ${rsvpButton()}
+              ${good.map((g) => `<p class="good"><strong>${tx(g.title)}</strong> ${tx(g.text)}</p>`).join("")}`,
+        bottom: ""
+      }
+    ];
+  }
+
+  const words = (where, html) => (html.trim() ? `<div class="words words--${where}">${html}</div>` : "");
+  const frameSvg = '<svg class="frame" aria-hidden="true"><rect class="outer"/><rect class="inner"/></svg>';
+
+  // Wide-screen sides: the still date page stays put; the others alternate, words left then right.
+  function sideClass(pages, i) {
+    if (pages[i].still) return " page--still";
+    const m = pages.slice(0, i).filter((p) => !p.still).length;
+    return (m % 2 ? " page--right" : " page--left") + (pages[i].cover ? "" : " page--move");
+  }
+
+  function filmSection(pages) {
+    return `
+    <section class="stage film" data-stage="film" style="height:${((pages.length - FILM_TAIL) * 160 + 100).toFixed(0)}svh">
+      <div class="stage__pin">
+        <div class="sheet">
+          ${pages.map((pg, i) => `
+          <article class="page${pg.cover ? " page--cover" : ""}${pg.cls ? ` ${pg.cls}` : ""}${sideClass(pages, i)}" aria-label="${esc(pg.label)}" style="z-index:${i + 1}">
+            <div class="page__blur" aria-hidden="true" style="background-image:url('${esc(pg.photo)}')"></div>
+            <img class="print" src="${esc(pg.photo)}" alt="${esc(pg.alt)}"${pg.focus ? ` style="object-position:${esc(pg.focus)}"` : ""} ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
+            ${pg.polaroids?.length ? `<div class="polaroids${pg.polaroidsAt === "upper" ? " polaroids--upper" : ""}">${pg.polaroids.map(([src, alt], j) =>
+              `<figure class="polaroid" style="--r:${[-7, 5, -3, 6][j % 4]}deg"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" /></figure>`).join("")}</div>` : ""}
+            ${words("top", pg.top)}${words("bottom", pg.bottom)}
+            <span class="edge" aria-hidden="true"></span>
+          </article>`).join("")}
+          ${frameSvg}
         </div>
       </div>
-      ${W[key + "Caption"] ? '<p class="story-caption"></p>' : ""}`;
-    const imgs = sec.querySelectorAll(".story-canvas img");
-    imgs.forEach((im) => (im.src = src));
-    imgs[0].alt = W[key + "ImageAlt"] || name;
-    sec.querySelector(".person-name").textContent = name;
-    sec.querySelector(".story-card .lead").textContent = parents || "";
-    const cap = sec.querySelector(".story-caption");
-    if (cap) cap.textContent = W[key + "Caption"];
-    storiesWrap.appendChild(sec);
-
-    const st = {
-      sec, focus,
-      stage: sec.querySelector(".story-stage"),
-      canvas: sec.querySelector(".story-canvas"),
-      blur: sec.querySelector(".story-blur"),
-      sharpFocus: sec.querySelector(".story-focus"),
-      card: sec.querySelector(".story-card"),
-      fadeTop: sec.querySelector(".story-fade-top"),
-      fadeBottom: sec.querySelector(".story-fade-bottom"),
-      iw: 0, ih: 0
-    };
-    imgs[0].addEventListener("load", () => {
-      st.iw = imgs[0].naturalWidth; st.ih = imgs[0].naturalHeight;
-      st.canvas.style.width = st.iw + "px"; st.canvas.style.height = st.ih + "px";
-      const ry = focus.size * 62;                      // % of picture height
-      const rx = ry * 0.8 * st.ih / st.iw;             // % of picture width
-      const m = `radial-gradient(ellipse ${rx}% ${ry}% at ${focus.x*100}% ${focus.y*100}%, #000 55%, rgba(0,0,0,.5) 78%, transparent 100%)`;
-      st.sharpFocus.style.webkitMaskImage = m; st.sharpFocus.style.maskImage = m;
-      render(st);
-    });
-    if (imgs[0].complete && imgs[0].naturalWidth) imgs[0].dispatchEvent(new Event("load"));
-    stories.push(st);
+    </section>`;
   }
 
-  function render(st) {
-    if (!st.iw) return;
-    const vw = st.stage.clientWidth, vh = st.stage.clientHeight;
-    const r = st.sec.getBoundingClientRect();
-    const p = reduceMotion ? 1 : clamp01(-r.top / (r.height - vh));
-    const z = reduceMotion ? 1 : ease(clamp01((p - .2) / .42));   // zoom progress
-    const c = reduceMotion ? 1 : clamp01((p - .56) / .14);        // name card
-    const mobile = vw < 760;
-    const { x: fx, y: fy, size } = st.focus;
+  function reelSection() {
+    const items = W.prints.map(([src, alt], n) =>
+      `<figure class="mount" style="--tilt:${[-1.6, 1.2, -0.6, 1.8][n % 4]}deg"><img src="${esc(src)}" alt="${esc(alt)}" decoding="async" /></figure>`
+    ).join("");
+    return `
+    <section class="stage reel" data-stage="reel" aria-label="${tx(UI.before)}">
+      <div class="stage__pin">
+        <div class="backdrop" aria-hidden="true" style="background-image:url('images/album/market-3.jpg')"></div>
+        <div class="reel__head"><h2 class="display">${tx(UI.before)}</h2></div>
+        <div class="reel__track">${items}</div>
+      </div>
+    </section>`;
+  }
 
-    // The painting always covers the whole screen; scrolling zooms in on the figure.
-    const cover = Math.max(vw / st.iw, vh / st.ih);
-    const inset = .055;                    // the paintings have their own painted border; keep it off-screen
-    const s0 = cover / (1 - 2 * inset);
-    const fit = (vh * .9) / (size * st.ih);                       // largest zoom where the whole figure still fits
-    const s1 = Math.max(s0 * 1.05, Math.min(fit, Math.max(s0 * 1.3, (vh * (mobile ? .58 : .82)) / (size * st.ih))));
-    const s = s0 * Math.pow(s1 / s0, z);
-    // Where the figure should sit on screen: centred at first, then beside the name card
-    const sxTarget = vw * (.5 + ((mobile ? .5 : .33) - .5) * z);
-     const imageDrop = st.sec.id === "bride" ||st.sec.id === "groom" ? vh * .3 : 0;
-    const syTarget = vh * (.5 + ((mobile ? .36 : .5) - .5) * z) + imageDrop;
-    //const syTarget = vh * (.5 + ((mobile ? .36 : .5) - .5) * z);
-    // keep the view inside the painting's inner area (never show its border or edges)
-    const clampT = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-    const tx = clampT(sxTarget - fx * st.iw * s, vw - (1 - inset) * st.iw * s, -inset * st.iw * s);
-    const ty = clampT(syTarget - fy * st.ih * s, vh - (1 - inset) * st.ih * s, -inset * st.ih * s);
-    st.canvas.style.transform = `translate(${tx}px, ${ty}px) scale(${s})`;
-    st.blur.style.opacity = z;
-    st.sharpFocus.style.opacity = z;
-    // melt into the green garden ground as the painting arrives and leaves
-    if (!reduceMotion) {
-      st.fadeTop.style.opacity = (1 - clamp01(p / .16)).toFixed(3);
-      st.fadeBottom.style.opacity = clamp01((p - .84) / .16).toFixed(3);
+  // All the back cover's words sit low (on phones): the couple's faces are in the upper half of its photo.
+  function backSection() {
+    const c = W.closing;
+    return `
+    <footer class="stage back" data-stage="back" style="height:170svh">
+      <div class="stage__pin">
+        <div class="sheet">
+          <article class="page">
+            <div class="page__blur" aria-hidden="true" style="background-image:url('${esc(c.photo)}')"></div>
+            <img class="print" src="${esc(c.photo)}" alt="${esc(c.photoAlt)}"${c.photoFocus ? ` style="object-position:${esc(c.photoFocus)}"` : ""} loading="lazy" decoding="async" />
+            ${words("bottom", `<p class="blessing display">${tx(c.blessing)}</p><p class="names display">${tx(W.groom)}<span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span>${tx(W.bride)}</p><p class="date display">${esc(W.dateShort)}</p><p class="tag">${esc(W.hashtag)}</p><div>${saveButton(UI.save)}</div>${rsvpButton()}${saveNote}`)}
+          </article>
+          ${frameSvg}
+        </div>
+      </div>
+    </footer>`;
+  }
+
+  let pageCount = 0;
+  function render() {
+    document.documentElement.lang = lang;
+    document.querySelectorAll(".lang button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.lang === lang)));
+    const pages = filmPages();
+    pageCount = pages.length;
+    album.innerHTML = filmSection(pages) + reelSection() + backSection();
+    // Number every line so the scroll can write them in one after another.
+    album.querySelectorAll(".words").forEach((w) => [...w.children].forEach((el, j) => { el.classList.add("line"); el.style.setProperty("--j", j); }));
+    album.querySelectorAll("[data-save]").forEach((b) =>
+      b.addEventListener("click", () => saveDates(b.closest(".words").querySelector(".save-note"))));
+    // A keyboard visitor tabbing into a page that isn't showing yet is scrolled to it.
+    album.querySelectorAll(".film .page").forEach((pg, i) => pg.addEventListener("focusin", () => goToPage(i)));
+    tickCountdown(true);
+  }
+
+  // ---------- Countdown: fixed-place numerals, each change one cross-fade ----------
+  function tickCountdown(first = false) {
+    const box = album.querySelector(".countdown");
+    if (!box) return;
+    const ms = Date.parse(W.countdownTo) - Date.now();
+    if (ms <= 0) {
+      box.hidden = true;
+      album.querySelector(".married").hidden = false;
+      return;
     }
-    st.card.style.opacity = c;
-    const lift = (1 - c) * 30;
-    st.card.style.transform = mobile ? `translateY(${lift}px)` : `translateY(calc(-50% + ${lift}px))`;
+    const mins = Math.floor(ms / 60000);
+    const values = { days: Math.floor(mins / 1440), hours: Math.floor((mins % 1440) / 60), minutes: mins % 60 };
+    for (const [key, v] of Object.entries(values)) {
+      const el = box.querySelector(`[data-unit="${key}"]`);
+      const text = String(v).padStart(2, "0");
+      if (el.children.length !== text.length) el.innerHTML = [...text].map(() => '<span class="digit"></span>').join("");
+      [...text].forEach((ch, i) => {
+        const d = el.children[i];
+        if (d.textContent === ch) return;
+        d.textContent = ch;
+        if (!first) { d.classList.remove("tick"); void d.offsetWidth; d.classList.add("tick"); }
+      });
+    }
+  }
+  setInterval(tickCountdown, 20000);
+
+  // ---------- The scroll engine: one loop, beats as windows ----------
+  const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
+  const range = (v, a, b) => clamp((v - a) / (b - a));
+  const easeOut = (x) => 1 - (1 - x) ** 3;
+  const smooth = (x) => x * x * (3 - 2 * x);
+
+  // The film runs on u, from 0 to pageCount - FILM_TAIL; page i owns [i, i + 1). The tail leaves the last page
+  // time to pull back and drop its polaroids before the reel scrolls in.
+  const FILM_TAIL = 0.08;
+  //   i - 0.25 … i        page i rises over page i - 1, a gold edge leading it
+  //   i - 0.25 … i + 0.75 its print settles from 1.14× to 1×
+  //   i - 0.18 … i + 0.3  its lines write in while it rises, one after another (bottom block after the top)
+  // Wide screens only, where a portrait print is cropped (not the still date page):
+  //   landing              the print fills the screen and the words sit centred on it (the cover's sit left)
+  //   i + 0.3 … i + 0.68  the print pulls back to the whole photo on one side, the words glide to the other;
+  //                        they stay over the photo's blurred copy the whole time
+  const FILM = { rise: 0.25, lineFrom: -0.18, lineLen: 0.14, lineStep: 0.026, zoomFrom: 0.3, zoomTo: 0.68 };
+  // back    0.06–0.6 the closing words write in over the lake
+  const BACK = { lineFrom: 0.06, lineLen: 0.2, lineStep: 0.045 };
+  const lineIndex = (el) => Number(el.style.getPropertyValue("--j")) + (el.parentElement.classList.contains("words--bottom") ? 4 : 0);
+
+  function writeLine(el, k) {
+    el.style.opacity = String(k);
+    el.style.transform = reduced ? "" : `translate3d(0, ${((1 - k) * 18).toFixed(1)}px, 0)`;
   }
 
-  buildStory("bride", W.bride, W.brideParents);   // Sita first
+  const RENDER = {
+    film(stage, p) {
+      const n = pageCount;
+      const u = p * (n - FILM_TAIL);
+      stage.querySelectorAll(".page").forEach((pg, i) => {
+        const rise = i === 0 ? 1 : smooth(range(u, i - FILM.rise, i));
+        if (reduced) pg.style.opacity = String(rise);
+        else pg.style.clipPath = rise >= 1 ? "none" : `inset(${((1 - rise) * 100).toFixed(2)}% 0 0 0)`;
+        pg.style.visibility = rise <= 0 ? "hidden" : "";
 
-  buildStory("groom", W.groom, W.groomParents);   // then Rama
-  let storyTick = false;
-  const renderAll = () => { stories.forEach(render); storyTick = false; };
-  addEventListener("scroll", () => { if (!storyTick) { storyTick = true; requestAnimationFrame(renderAll); } }, { passive: true });
-  addEventListener("resize", renderAll);
+        const edge = pg.querySelector(".edge");
+        edge.style.top = `${((1 - rise) * 100).toFixed(2)}%`;
+        edge.style.opacity = !reduced && rise > 0 && rise < 1 ? "1" : "0";
 
-  /* ---------- Events ---------- */
-  const flourish = (cls) =>
-    `<svg class="${cls}" viewBox="0 0 64 28" aria-hidden="true"><path d="M32 2c4 6 10 9 18 8-4 4-10 5-14 4 3 3 4 7 2 12-2-4-4-6-6-7-2 1-4 3-6 7-2-5-1-9 2-12-4 1-10 0-14-4 8 1 14-2 18-8Z"/></svg>`;
-  const evWrap = $("events");
-  (W.events || []).forEach((ev) => {
-    const link = ev.mapLink || mapsUrl(ev.venue);
-    const el = document.createElement("article");
-    el.className = "event reveal";
-    el.innerHTML = `
-      <div class="gold-frame">${flourish("crest")}<img src="${ev.image}" alt="${ev.name}" loading="lazy">${flourish("foot")}</div>
-      <h3></h3>
-      <p class="ev-date"></p><p class="ev-time"></p><p class="ev-venue"></p>
-      <a target="_blank" rel="noopener">See the route</a>`;
-    el.querySelector("h3").textContent = ev.name;
-    if (ev.comingSoon) {
-  el.querySelector(".ev-date").textContent = "Coming soon";
-  el.querySelector(".ev-time").remove();
-  el.querySelector(".ev-venue").remove();
-  el.querySelector("a").remove();
-} else {
-  el.querySelector(".ev-date").textContent = ev.date;
-  el.querySelector(".ev-time").textContent = ev.time;
-  el.querySelector(".ev-venue").textContent = ev.venue;
-  el.querySelector("a").href = link;
-}
-    evWrap.appendChild(el);
-  });
+        if (!reduced) {
+          const settle = easeOut(range(u, i - FILM.rise, i + 0.75));
+          const from = i === 0 ? 1.06 : 1.14;
+          let scale = from - (from - 1) * settle;
+          let shift = "";
+          const z = zoom.get(pg);
+          if (z) {
+            const k = smooth(range(u, i + FILM.zoomFrom, i + FILM.zoomTo));
+            scale *= 1 + (z.s - 1) * k;
+            // Slide the photo's own centre to the screen centre as it shrinks, whatever its photoFocus.
+            shift = `translate(${(z.dx0 + (z.dx1 - z.cx) * k).toFixed(1)}px, ${(-z.cy * k).toFixed(1)}px) `;
+            if (z.wx) {
+              pg.style.setProperty("--k", k.toFixed(3));
+              pg.querySelectorAll(".words").forEach((w) => { w.style.transform = `translate3d(${(z.wx * k).toFixed(1)}px, 0, 0)`; });
+            }
+          }
+          pg.querySelector(".print").style.transform = `${shift}scale(${scale.toFixed(4)})`;
+        }
 
-  /* ---------- Map ---------- */
-  const v = W.venue || {};
-  const q = [v.name, v.address].filter(Boolean).join(", ");
-  text("venueText", q);
-  $("map").src = "https://maps.google.com/maps?q=" + encodeURIComponent(q) + "&z=15&output=embed";
-  $("mapBtn").href = v.mapLink || mapsUrl(q);
-
-  /* ---------- Gallery slideshow ---------- */
-  const slides = $("slides"), dots = $("dots");
-  const imgs = (W.gallery || []).map((src, i) => {
-    const img = document.createElement("img");
-    img.src = src; img.alt = `Photo ${i + 1} of ${W.groom} and ${W.bride}`;
-    img.loading = i === 0 ? "eager" : "lazy";
-    slides.appendChild(img);
-    const dot = document.createElement("button");
-    dot.setAttribute("role", "tab");
-    dot.setAttribute("aria-label", `Show photo ${i + 1}`);
-    dot.addEventListener("click", () => { show(i); restart(); });
-    dots.appendChild(dot);
-    return img;
-  });
-  let current = 0, timer;
-  function show(i) {
-    if (!imgs.length) return;
-    current = (i + imgs.length) % imgs.length;
-    imgs.forEach((im, k) => im.classList.toggle("active", k === current));
-    [...dots.children].forEach((d, k) => d.setAttribute("aria-selected", k === current));
-  }
-  function restart() {
-    clearInterval(timer);
-    if (!reduceMotion && imgs.length > 1) timer = setInterval(() => show(current + 1), 4000);
-  }
-  show(0); restart();
-  let startX = null;
-  slides.addEventListener("touchstart", (e) => (startX = e.touches[0].clientX), { passive: true });
-  slides.addEventListener("touchend", (e) => {
-    if (startX === null) return;
-    const dx = e.changedTouches[0].clientX - startX;
-    if (Math.abs(dx) > 40) { show(current + (dx < 0 ? 1 : -1)); restart(); }
-    startX = null;
-  });
-  if (!imgs.length) $("gallery").remove();
-
-  /* ---------- RSVP / Instagram ---------- */
-  const r = W.rsvp || {};
-  $("rsvpBtn").href = `https://wa.me/${(r.whatsapp || "").replace(/\D/g, "")}?text=${encodeURIComponent(r.message || "")}`;
-  const ig = W.instagram || {};
-  text("hashtag", ig.hashtag);
-  if (ig.url) $("instaBtn").href = ig.url; else $("insta").remove();
-
-  /* ---------- Things to know ---------- */
-  const know = $("knowList");
-  (W.thingsToKnow || []).forEach((t) => {
-    const d = document.createElement("div");
-    const dt = document.createElement("dt"); dt.textContent = t.title;
-    const dd = document.createElement("dd"); dd.textContent = t.text;
-    d.append(dt, dd); know.appendChild(d);
-  });
-  if (!know.children.length) $("know").remove();
-
-  /* ---------- Countdown ---------- */
-  const target = new Date(W.weddingDate).getTime();
-  const cd = $("countdown");
-  function tick() {
-    if (isNaN(target)) { cd.remove(); return; }
-    let s = Math.max(0, Math.floor((target - Date.now()) / 1000));
-    if (s === 0) { cd.innerHTML = `<p class="lead">The celebrations have begun!</p>`; return; }
-    const parts = [["days", 86400], ["hours", 3600], ["minutes", 60], ["seconds", 1]].map(([label, n]) => {
-      const val = Math.floor(s / n); s -= val * n; return `<div><b>${val}</b><span>${label}</span></div>`;
-    });
-    cd.innerHTML = parts.join("");
-  }
-  tick(); setInterval(tick, 1000);
-
-  /* ---------- Reveal events on scroll ---------- */
-  if ("IntersectionObserver" in window) {
-    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
-      if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
-    }), { threshold: 0.2 });
-    document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
-  } else document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
-
-  /* ---------- Cow procession walks with the scroll ---------- */
-  const track = $("cowsTrack");
-  if (track && !reduceMotion) {
-    let ticking = false;
-    const move = () => {
-      const rect = track.getBoundingClientRect();
-      if (rect.bottom > 0 && rect.top < innerHeight) track.style.backgroundPositionX = `${-scrollY * 0.6}px`;
-      ticking = false;
-    };
-    addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(move); } }, { passive: true });
-    move();
-  }
-
-  /* ---------- Falling petals ---------- */
-  function petals() {
-    const c = $("petals"); if (!c || W.petals === false || reduceMotion) return;
-    const ctx = c.getContext("2d");
-    const colors = ["#c8243b", "#e04a62", "#f28aa0", "#b3122e", "#f6b3c0"];
-    let w, h, list = [];
-    const resize = () => {
-      const dpr = Math.min(devicePixelRatio || 1, 2);
-      w = c.clientWidth; h = c.clientHeight;
-      c.width = w * dpr; c.height = h * dpr; ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    };
-    resize(); addEventListener("resize", resize);
-    const count = Math.round(Math.min(46, w / 28));
-    const make = (top) => ({
-      x: Math.random() * w, y: top ? Math.random() * h : -20,
-      s: 6 + Math.random() * 9, vy: .5 + Math.random() * 1.1, vx: -.3 + Math.random() * .6,
-      a: Math.random() * Math.PI * 2, va: -.03 + Math.random() * .06,
-      sway: Math.random() * Math.PI * 2, color: colors[(Math.random() * colors.length) | 0]
-    });
-    for (let i = 0; i < count; i++) list.push(make(true));
-    let visible = true;
-    new IntersectionObserver(([e]) => (visible = e.isIntersecting)).observe(c);
-    (function frame() {
-      if (visible) {
-        ctx.clearRect(0, 0, w, h);
-        list.forEach((p, i) => {
-          p.sway += .02; p.y += p.vy; p.x += p.vx + Math.sin(p.sway) * .6; p.a += p.va;
-          ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a);
-          ctx.scale(1, Math.abs(Math.cos(p.sway)) * .6 + .4);
-          ctx.fillStyle = p.color; ctx.globalAlpha = .9;
-          ctx.beginPath();
-          ctx.moveTo(0, -p.s);
-          ctx.bezierCurveTo(p.s * .9, -p.s * .6, p.s * .7, p.s * .7, 0, p.s);
-          ctx.bezierCurveTo(-p.s * .7, p.s * .7, -p.s * .9, -p.s * .6, 0, -p.s);
-          ctx.fill(); ctx.restore();
-          if (p.y > h + 20) list[i] = make(false);
+        // Polaroids drop in one after another as the page pulls back (on phones too, where nothing else moves).
+        pg.querySelectorAll(".polaroid").forEach((el, j) => {
+          const a = i + FILM.zoomFrom + 0.14 + j * 0.07;
+          const k = easeOut(range(u, a, a + 0.22));
+          el.style.opacity = String(k);
+          el.style.transform = reduced ? "" : `translate3d(0, ${((1 - k) * -28).toFixed(1)}px, 0) scale(${(1.08 - 0.08 * k).toFixed(3)})`;
         });
-      }
-      requestAnimationFrame(frame);
-    })();
-  }
-  petals();
 
-  /* ---------- Music ---------- */
-  if (W.music) {
-    const audio = $("music"), btn = $("musicBtn");
-    audio.src = W.music; btn.hidden = false;
-    btn.addEventListener("click", () => {
-      if (audio.paused) { audio.play(); btn.classList.add("playing"); btn.setAttribute("aria-label", "Pause music"); }
-      else { audio.pause(); btn.classList.remove("playing"); btn.setAttribute("aria-label", "Play music"); }
+        // The cover's lines arrive by a timed entrance on load; every other page writes in with the scroll.
+        if (i > 0) {
+          pg.querySelectorAll(".line").forEach((el) => {
+            const a = i + FILM.lineFrom + lineIndex(el) * FILM.lineStep;
+            writeLine(el, easeOut(range(u, a, a + FILM.lineLen)));
+          });
+        }
+      });
+    },
+    back(stage, p) {
+      stage.querySelectorAll(".line").forEach((el) => {
+        const a = BACK.lineFrom + lineIndex(el) * BACK.lineStep;
+        writeLine(el, easeOut(range(p, a, a + BACK.lineLen)));
+      });
+      if (!reduced) stage.querySelector(".print").style.transform = `scale(${(1.1 - 0.1 * easeOut(range(p, 0, 0.8))).toFixed(4)})`;
+    },
+    reel(stage, p) {
+      const track = stage.querySelector(".reel__track");
+      const travel = Math.max(0, track.scrollWidth - innerWidth);
+      track.style.transform = `translate3d(${(-p * travel).toFixed(1)}px, 0, 0)`;
+    }
+  };
+
+  // On wide screens each film print is laid out at its full size (cropped by its page, placed by its photoFocus),
+  // so shrinking it uncovers the whole photo. zoom holds how far it shrinks, how far its centre is off screen-centre,
+  // and how far it sits over to the open side.
+  const wide = matchMedia("(min-aspect-ratio: 1/1)");
+  const zoom = new WeakMap();
+  function sizeZoom() {
+    album.querySelectorAll(".film .page").forEach((pg) => {
+      const img = pg.querySelector(".print");
+      const box = img.style;
+      if (!wide.matches || reduced || !img.naturalWidth || pg.classList.contains("page--still")) {
+        zoom.delete(pg);
+        img.classList.remove("print--sized");
+        box.width = box.height = box.left = box.top = "";
+        pg.style.removeProperty("--k");
+        pg.querySelectorAll(".words").forEach((w) => { w.style.transform = ""; });
+        return;
+      }
+      const W = pg.clientWidth, H = pg.clientHeight, iw = img.naturalWidth, ih = img.naturalHeight;
+      const cover = Math.max(W / iw, H / ih), contain = Math.min(W / iw, H / ih);
+      // Fill the screen on landing, unless that would stretch a small (phone-sized) photo past its own pixels;
+      // then land at 1.5× the whole-photo size, which stays sharp enough.
+      const start = Math.min(cover, Math.max(contain * 1.5, 1));
+      const [fx, fy] = getComputedStyle(img).objectPosition.split(" ").map((v) => parseFloat(v) / 100);
+      const w = iw * start, h = ih * start, left = -(w - W) * fx, top = -(h - H) * fy;
+      img.classList.add("print--sized");
+      Object.assign(box, { width: `${w}px`, height: `${h}px`, left: `${left}px`, top: `${top}px` });
+      // The print ends centred in the open side (half a column away from the words); the words end at the edge.
+      // The cover is there from the start (dx0); other pages travel there as they pull back (dx1, wx).
+      const column = pg.querySelector(".words--top")?.offsetWidth ?? 0;
+      const away = pg.classList.contains("page--right") ? -1 : 1;
+      const cover0 = pg.classList.contains("page--cover");
+      zoom.set(pg, {
+        s: contain / start, cx: left + w / 2 - W / 2, cy: top + h / 2 - H / 2,
+        dx0: cover0 ? away * column / 2 : 0,
+        dx1: cover0 ? 0 : away * column / 2,
+        wx: cover0 ? 0 : -away * (W / 2 - column / 2)
+      });
     });
   }
+
+  // The gold frame is drawn in real pixels so its two rules stay even on every screen.
+  function sizeFrames() {
+    album.querySelectorAll(".frame").forEach((svg) => {
+      const { width: w, height: h } = svg.getBoundingClientRect();
+      svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      for (const [cls, inset] of [[".outer", 12], [".inner", 18]]) {
+        const rect = svg.querySelector(cls);
+        rect.setAttribute("x", inset);
+        rect.setAttribute("y", inset);
+        rect.setAttribute("width", Math.max(0, w - 2 * inset));
+        rect.setAttribute("height", Math.max(0, h - 2 * inset));
+        rect.setAttribute("pathLength", "1");
+      }
+    });
+  }
+
+  // The reel's stage is as long as its track is wide, so one screen of scroll moves one screen of prints.
+  function sizeReel() {
+    const stage = album.querySelector('[data-stage="reel"]');
+    const track = stage.querySelector(".reel__track");
+    stage.style.height = `${Math.max(0, track.scrollWidth - innerWidth) + innerHeight}px`;
+  }
+
+  let stages = [];
+  const last = new WeakMap();
+  // Phones: a page's row of polaroids sits just above its bottom words (a closing line, the save button), if any.
+  function sizePolaroids() {
+    album.querySelectorAll(".film .page .polaroids").forEach((row) => {
+      const low = !row.classList.contains("polaroids--upper") && row.parentElement.querySelector(".words--bottom");
+      if (low && !wide.matches) row.style.setProperty("--foot", `${low.offsetHeight + 8}px`);
+      else row.style.removeProperty("--foot");
+    });
+  }
+
+  function refresh() { sizeReel(); sizeFrames(); sizeZoom(); sizePolaroids(); stages.forEach((s) => last.set(s, -1)); lenis?.resize(); }
+  function bind() {
+    stages = [...album.querySelectorAll("[data-stage]")];
+    refresh();
+    // Each print widens the reel as it loads (they load eagerly so the reel never jumps mid-scroll).
+    album.querySelectorAll(".reel img, .film .print").forEach((img) => img.complete || img.addEventListener("load", refresh, { once: true }));
+  }
+
+  function goToPage(i) {
+    const film = album.querySelector(".film");
+    const top = film.getBoundingClientRect().top + scrollY;
+    const y = top + ((i + 0.2) / (pageCount - FILM_TAIL)) * (film.offsetHeight - innerHeight);
+    if (Math.abs(scrollY - y) < innerHeight * 0.2) return;
+    lenis ? lenis.scrollTo(y, { duration: 1.2 }) : scrollTo(0, y);
+  }
+
+  function frame() {
+    const vh = innerHeight;
+    // Read every rect first, then write.
+    const reads = stages.map((s) => {
+      const r = s.getBoundingClientRect();
+      return { s, r, p: clamp(-r.top / Math.max(1, r.height - vh)) };
+    });
+    for (const { s, r, p } of reads) {
+      if (r.bottom < -vh * 0.25 || r.top > vh * 1.25) continue;
+      if (Math.abs(p - last.get(s)) < 0.00005) continue;
+      last.set(s, p);
+      RENDER[s.dataset.stage](s, p);
+    }
+  }
+
+  const lenis = !reduced && window.Lenis ? new window.Lenis({ lerp: 0.09, smoothWheel: true, wheelMultiplier: 0.9 }) : null;
+  const loop = (time) => { lenis?.raf(time); frame(); requestAnimationFrame(loop); };
+
+  // The skip link goes to the Muhurtham page's save-the-dates button (focusing it scrolls there).
+  document.addEventListener("click", (ev) => {
+    if (!ev.target.closest('a[href="#save"]')) return;
+    ev.preventDefault();
+    album.querySelector("#save [data-save]")?.focus();
+  });
+
+  document.querySelectorAll(".lang button").forEach((b) =>
+    b.addEventListener("click", () => {
+      if (b.dataset.lang === lang) return;
+      lang = b.dataset.lang;
+      try { localStorage.setItem(LANG_KEY, lang); } catch { /* storage blocked: the switch still works for this visit */ }
+      album.classList.add("no-entrance"); // the cover's entrance plays once, not on every switch
+      render();
+      bind();
+    }));
+
+  let resizeTimer = 0;
+  wide.addEventListener("change", refresh);
+  addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(refresh, 120); });
+
+  render();
+  bind();
+  requestAnimationFrame(loop);
 })();
