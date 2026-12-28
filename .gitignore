@@ -7,5 +7,5 @@ images/raw pics/
 images/cafe pics/
 images/white temple pics /
 images/pre-wedding/
-# The downloaded original; the site plays the smaller audio/tamil-dawn-journey.m4a
-audio/openmindaudio-*.mp3
+# The original track; the site plays audio/background-music.m4a, the same track 14 dB quieter
+audio/AUDIO-*.mp3

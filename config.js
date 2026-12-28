@@ -16,8 +16,8 @@ window.WEDDING = {
   hashtag: "#Himalithed",
 
   // Background music: an audio file (.m4a or .mp3) in the audio/ folder, looped and on by default (guests can turn it off with the music button).
-  // Leave it "" to hide the button. "Tamil Dawn Journey" by OpenMindAudio, from Pixabay (Pixabay Content License).
-  music: "audio/tamil-dawn-journey.m4a",
+  // Leave it "" to hide the button.
+  music: "audio/background-music.m4a",
 
   // Shown on the cover and the back cover
   coverPhoto: "images/album/cover.jpg",
@@ -47,11 +47,14 @@ window.WEDDING = {
       ["images/album/market-5.jpg", "Holding hands on the street"],
       ["images/album/market-7.jpg", "Walking past a long temple wall with red and white stripes"]
     ],
-    // Read top to bottom. "{groom}" and "{bride}" become the names in large type; "\n" starts a new line.
+    // Read top to bottom. "{groom}" and "{bride}" become the names in large type, each led by its title
+    // in small type on the same line (groomTitle, brideTitle); "\n" starts a new line.
+    groomTitle: { en: "Chi. Devagudi", te: "చి. దేవగుడి" },
+    brideTitle: { en: "Chi. La. Sow. Kadiri", te: "చి.ల.సౌ. కదిరి" },
     lines: {
       en: [
+        "We request the pleasure of your company at the wedding of",
         "Son of\nSmt. Rupa Sree Devagudi\n&\nShri Vidya Sagar Devagudi",
-        "request the pleasure of your company at the wedding of their son",
         "{groom}",
         "with",
         "{bride}",
@@ -95,6 +98,7 @@ window.WEDDING = {
   events: [
     {
       name: { en: "Reception", te: "రిసెప్షన్" },
+      emblem: "reception", // a small wedding arch over a dinner table, beside the heading
       start: "2027-02-20T17:00:00+05:30",
       end: "2027-02-20T21:00:00+05:30",
       day: { en: "Saturday, 20 February 2027", te: "శనివారం, 20 ఫిబ్రవరి 2027" },
@@ -112,6 +116,7 @@ window.WEDDING = {
     },
     {
       name: { en: "Muhurtham", te: "ముహూర్తం" },
+      emblem: "venkateswara", // Lord Venkateswara with chakram and shankham above the heading
       start: "2027-02-21T03:00:00+05:30",
       end: "2027-02-21T04:00:00+05:30",
       day: { en: "Sunday, 21 February 2027", te: "ఆదివారం, 21 ఫిబ్రవరి 2027" },
@@ -163,9 +168,9 @@ window.WEDDING = {
 
   // ---- Pre-wedding: the rest of the shoot, as loose prints in a sideways reel ----
   prints: [
-    ["images/album/pre-01.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
+    ["images/album/market-2.jpg", "Beside a marigold garland stall"],
     ["images/album/pre-02.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
-    ["images/album/pre-03.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
+    ["images/album/market-7.jpg", "Walking past a long temple wall with red and white stripes"],
     ["images/album/pre-04.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-05.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-06.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],

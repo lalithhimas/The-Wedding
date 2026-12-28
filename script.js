@@ -102,8 +102,57 @@
   // Each child of a block is one line that writes itself in.
   function filmPages() {
     const inv = W.invitation;
+    // The title leads the name in small type on the same line: "Chi. Devagudi Lalith Sagar".
+  // Small drawn emblems above a page's heading, picked by name in config.js (an event's "emblem").
+  // Venkateswara, crowned, between his chakram (left) and shankham (right), is the blessing that heads
+  // a Telugu wedding card. Drawn here, not pictures; the gold and blue gradients live in index.html.
+  // Decorative: screen readers skip them.
+  const EMBLEMS = {
+    venkateswara: { html: `<p class="emblem" aria-hidden="true"><svg viewBox="0 0 200 146" focusable="false">
+    <g class="emblem__gold">
+      <path d="M36.0 70.0 L41.3 76.2 L49.0 73.5 L50.5 81.5 L58.5 83.0 L55.8 90.7 L62.0 96.0 L55.8 101.3 L58.5 109.0 L50.5 110.5 L49.0 118.5 L41.3 115.8 L36.0 122.0 L30.7 115.8 L23.0 118.5 L21.5 110.5 L13.5 109.0 L16.2 101.3 L10.0 96.0 L16.2 90.7 L13.5 83.0 L21.5 81.5 L23.0 73.5 L30.7 76.2Z" />
+      <circle cx="36" cy="96" r="16.5" />
+      <path d="M164 74C176 74 182 86 181 98C180 108 172 116 166 122L164 126L162 122C156 116 148 108 147 98C146 86 152 74 164 74Z" />
+      <path d="M152.5 81l0.5-9 5.5 5.5zM160 76l4-9 4 9zM169.5 77.5l5.5-5.5 0.5 9z" />
+      <ellipse cx="71" cy="80" rx="6" ry="9" transform="rotate(-25 71 80)" /><ellipse cx="129" cy="80" rx="6" ry="9" transform="rotate(25 129 80)" />
+      <path d="M100 1L103.5 9H96.5Z" /><path d="M92 18C92 11 96 8 100 8C104 8 108 11 108 18Z" />
+      <path d="M74 72C75 52 86 32 92 18H108C114 32 125 52 126 72Z" />
+      <rect x="69" y="69" width="62" height="9" rx="3.5" />
+      <circle cx="75.5" cy="105" r="5.5" /><circle cx="124.5" cy="105" r="5.5" />
+      <path d="M81 116Q100 132 119 116L124 124Q100 143 76 124Z" />
+    </g>
+    <g class="emblem__edge">
+      <circle cx="36" cy="96" r="11" /><path d="M41.5 96.0L51.0 96.0 M39.9 99.9L46.6 106.6 M36.0 101.5L36.0 111.0 M32.1 99.9L25.4 106.6 M30.5 96.0L21.0 96.0 M32.1 92.1L25.4 85.4 M36.0 90.5L36.0 81.0 M39.9 92.1L46.6 85.4" />
+      <path d="M163 96a2 2 0 0 1 4 0a4 4 0 0 1-8 0a6 6 0 0 1 12 0a8 8 0 0 1-16 0a10 10 0 0 1 20 0" />
+      <path d="M90 30H110M85 43H115M80 57H120" />
+    </g>
+    <circle class="emblem__hub" cx="36" cy="96" r="4.5" />
+    <g class="emblem__jewel"><circle cx="100" cy="73.5" r="2.6" /><circle cx="100" cy="51" r="2.6" /><circle cx="100" cy="37.5" r="2.2" /><circle cx="75.5" cy="105" r="2.2" /><circle cx="124.5" cy="105" r="2.2" /><circle cx="100" cy="131" r="3.2" /></g>
+    <g class="emblem__emerald"><circle cx="84" cy="73.5" r="2" /><circle cx="116" cy="73.5" r="2" /><circle cx="89" cy="51" r="1.8" /><circle cx="111" cy="51" r="1.8" /></g>
+    <path class="emblem__face" d="M79 79C79 77 121 77 121 79V101C121 115 112 123 100 123C88 123 79 115 79 101Z" />
+    <path class="emblem__namam" d="M88 79h7v20q0 5 5 5q5 0 5-5V79h7v21q0 12-12 12q-12 0-12-12z" />
+    <rect class="emblem__srichurnam" x="98.3" y="80" width="3.4" height="21" rx="1.7" />
+    <path class="emblem__lips" d="M94.5 116Q100 119.5 105.5 116Q100 117.6 94.5 116Z" />
+  </svg></p>` },
+    // A reception table under a wedding arch: heart at the top, curtains drawn back, a covered dish
+    // between two glasses. Gold line art. "beside": it sits small after the heading's words, not above them.
+    reception: { beside: true, html: `<span class="emblem emblem--beside" aria-hidden="true"><svg viewBox="0 0 100 120" focusable="false">
+    <g class="emblem__lineart">
+      <path d="M12 116V46C12 22 30 9 50 9C70 9 88 22 88 46V116M22 116V48C22 30 34 19 50 19C66 19 78 30 78 48V116M7 76H27M73 76H93" />
+      <path d="M44 20C38 36 31 48 22 56M47 24C45 42 37 54 22 64M56 20C62 36 69 48 78 56M53 24C55 42 63 54 78 64" />
+      <path d="M50 24C38 16 39 4 45.5 4C48.5 4 50 6.5 50 8C50 6.5 51.5 4 54.5 4C61 4 62 16 50 24Z" />
+      <path d="M38 81Q38 68 50 68Q62 68 62 81M50 68V65" /><circle cx="50" cy="63" r="2" />
+      <path d="M29 62H38Q38 73 33.5 73Q29 73 29 62ZM33.5 73V82M62 62H71Q71 73 66.5 73Q62 73 62 62ZM66.5 73V82" />
+      <path d="M27 83H73M30 83V96Q35 102 40 97Q45 102 50 97Q55 102 60 97Q65 102 70 96V83M50 100V112M40 113H60" />
+    </g>
+  </svg></span>` }
+  };
+
+    const emblemAbove = (e) => (EMBLEMS[e.emblem] && !EMBLEMS[e.emblem].beside ? EMBLEMS[e.emblem].html : "");
+    const emblemBeside = (e) => (EMBLEMS[e.emblem]?.beside ? EMBLEMS[e.emblem].html : "");
+    const invName = (title, name) => `<p class="name">${t(title) ? `<span class="name__title">${tx(title)} </span>` : ""}${tx(name)}</p>`;
     const invLines = (inv.lines[lang] || inv.lines.en)
-      .map((l) => (l === "{groom}" ? `<p class="name">${tx(W.groom)}</p>` : l === "{bride}" ? `<p class="name">${tx(W.bride)}</p>` : l.includes("\n") ? `<p class="stack">${esc(l).replaceAll("\n", "<br>")}</p>` : `<p>${esc(l)}</p>`))
+      .map((l) => (l === "{groom}" ? invName(inv.groomTitle, W.groom) : l === "{bride}" ? invName(inv.brideTitle, W.bride) : l.includes("\n") ? `<p class="stack">${esc(l).replaceAll("\n", "<br>")}</p>` : `<p>${esc(l)}</p>`))
       .join("");
     const d = W.datePage;
     const unit = (key) => `<div class="unit"><span class="digits" data-unit="${key}"></span><span class="label">${tx(UI[key])}</span></div>`;
@@ -113,7 +162,7 @@
     return [
       {
         cover: true, photo: W.coverPhoto, alt: W.coverPhotoAlt, focus: W.coverPhotoFocus, label: t(W.title),
-        top: `<p class="te-title" lang="te">${esc(W.title.te)}</p><p class="families">${tx(W.families)}</p>
+        top: `${EMBLEMS.venkateswara.html}<p class="te-title" lang="te">${esc(W.title.te)}</p><p class="families">${tx(W.families)}</p>
               <h1 class="names display"><span class="nm">${tx(W.groom)}</span><span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span><span class="nm">${tx(W.bride)}</span></h1>
               <p class="date display">${esc(W.dateShort)}</p><p class="where">${tx(W.coverLine)}</p>`,
         // Only the action sits low: the couple stand in the lower half of the cover photo.
@@ -131,7 +180,7 @@
       },
       ...events.map((e, i) => ({
         photo: e.photo, alt: e.photoAlt, focus: e.photoFocus, polaroids: e.polaroids, polaroidsAt: e.polaroidsAt, label: t(e.name),
-        top: `<h2 class="title display">${tx(e.name)}</h2><p class="lead">${tx(e.day)}</p><p class="time display">${tx(e.time)}</p><p class="where">${tx(W.venue.name)}, ${tx(W.venue.address)}</p>`,
+        top: `${emblemAbove(e)}<h2 class="title display">${tx(e.name)}${emblemBeside(e)}</h2><p class="lead">${tx(e.day)}</p><p class="time display">${tx(e.time)}</p><p class="where">${tx(W.venue.name)}, ${tx(W.venue.address)}</p>`,
         bottom: i === events.length - 1 ? `<div id="save">${saveButton(UI.saveBoth)}</div>${googleLinks()}${saveNote}` : ""
       })),
       {
