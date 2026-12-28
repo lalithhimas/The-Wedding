@@ -29,7 +29,7 @@ It is the couple's own invitation, built around their own pre-wedding shoot, inc
 
 - All content lives in `config.js` (`window.WEDDING`) so the couple can edit text without touching markup. Keep that contract.
 - **Confirmed events** (both at PPR Convention, Madanapalle, Andhra Pradesh):
-  - Reception: Saturday, 20 February 2027, 5 pm – 9 pm
+  - Reception: Saturday, 20 February 2027, 6 pm – 9 pm
   - Muhurtham: Sunday, 21 February 2027, 3 am – 4 am (the wedding date; the countdown targets this date)
 - **Past:** Engagement, Monday, 16 November 2026, Nimmanapalli. Not shown on the page (the couple removed the line on 27 Dec 2026).
 - **Unconfirmed, hidden until filled in `config.js`:** Mehendi, Haldi and Sangeet dates, WhatsApp RSVP number (the current `919876543210` is a placeholder), Google Maps share link, stay and weather notes, Instagram URL, music.
