@@ -99,10 +99,10 @@ window.WEDDING = {
     {
       name: { en: "Reception", te: "రిసెప్షన్" },
       emblem: "reception", // a small wedding arch over a dinner table, beside the heading
-      start: "2027-02-20T17:00:00+05:30",
+      start: "2027-02-20T18:00:00+05:30",
       end: "2027-02-20T21:00:00+05:30",
       day: { en: "Saturday, 20 February 2027", te: "శనివారం, 20 ఫిబ్రవరి 2027" },
-      time: { en: "5 pm – 9 pm", te: "సాయంత్రం 5 – రాత్రి 9" },
+      time: { en: "6 pm – 9 pm", te: "సాయంత్రం 6 – రాత్రి 9" },
       photo: "images/album/lake-1.jpg",
       photoAlt: "The couple dancing by the lake, he in a black suit and she in a black gown",
       photoFocus: "50% 75%",
