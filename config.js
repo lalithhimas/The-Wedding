@@ -177,9 +177,6 @@ window.WEDDING = {
     ["images/album/pre-07.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-08.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-09.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
-    ["images/album/pre-10.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
-    ["images/album/pre-11.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
-    ["images/album/pre-12.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-13.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-14.jpg", "Lalith and Himabindu, from their pre-wedding shoot"],
     ["images/album/pre-15.jpg", "Lalith and Himabindu, from their pre-wedding shoot"]
@@ -189,6 +186,6 @@ window.WEDDING = {
   closing: {
     photo: "images/album/back.jpg",
     photoAlt: "Lalith and Himabindu lying in the grass, holding hands and laughing",
-    blessing: { en: "With love and blessings", te: "ప్రేమతో, ఆశీస్సులతో" }
+    blessing: { en: "With love and blessings", te: "ప్రేమతో" }
   }
 };
