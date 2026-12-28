@@ -150,7 +150,7 @@
 
     const emblemAbove = (e) => (EMBLEMS[e.emblem] && !EMBLEMS[e.emblem].beside ? EMBLEMS[e.emblem].html : "");
     const emblemBeside = (e) => (EMBLEMS[e.emblem]?.beside ? EMBLEMS[e.emblem].html : "");
-    const invName = (title, name) => `<p class="name">${t(title) ? `<span class="name__title">${tx(title)} </span>` : ""}${tx(name)}</p>`;
+    const invName = (title, name) => `<p class="name">${t(title) ? `<span class="name__title">${tx(title)} </span><wbr>` : ""}${tx(name)}</p>`;
     const invLines = (inv.lines[lang] || inv.lines.en)
       .map((l) => (l === "{groom}" ? invName(inv.groomTitle, W.groom) : l === "{bride}" ? invName(inv.brideTitle, W.bride) : l.includes("\n") ? `<p class="stack">${esc(l).replaceAll("\n", "<br>")}</p>` : `<p>${esc(l)}</p>`))
       .join("");
@@ -164,7 +164,7 @@
         cover: true, photo: W.coverPhoto, alt: W.coverPhotoAlt, focus: W.coverPhotoFocus, label: t(W.title),
         top: `${EMBLEMS.venkateswara.html}<p class="te-title" lang="te">${esc(W.title.te)}</p><p class="families">${tx(W.families)}</p>
               <h1 class="names display"><span class="nm">${tx(W.groom)}</span><span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span><span class="nm">${tx(W.bride)}</span></h1>
-              <p class="date display">${esc(W.dateShort)}</p><p class="where">${tx(W.coverLine)}</p>`,
+              <p class="date display">${esc(W.dateShort)}</p><p class="where">${tx(W.coverLine).split(" · ").map((part) => `<span class="nobr">${part}</span>`).join("&nbsp;· ")}</p>`,
         // Only the action sits low: the couple stand in the lower half of the cover photo.
         bottom: `<div>${saveButton(UI.save)}</div>${saveNote}<p class="hint" aria-hidden="true">${tx(UI.scroll)} ${ICON.down}</p>`
       },
@@ -516,7 +516,7 @@
       dpr = Math.min(devicePixelRatio || 1, 2);
       w = innerWidth; h = innerHeight;
       canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
-      const count = Math.round(clamp((w * h) / 11000, 36, 90));
+      const count = Math.round(clamp((w * h) / 22000, 18, 45));
       while (flakes.length < count) flakes.push(spawn(Math.random() * h));
       flakes.length = count;
     }
