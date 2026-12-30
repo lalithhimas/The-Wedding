@@ -180,6 +180,7 @@
       },
       ...events.map((e, i) => ({
         photo: e.photo, alt: e.photoAlt, focus: e.photoFocus, polaroids: e.polaroids, polaroidsAt: e.polaroidsAt, label: t(e.name),
+        cls: e.akshintalu ? "page--akshintalu" : "",
         top: `${emblemAbove(e)}<h2 class="title display">${tx(e.name)}${emblemBeside(e)}</h2><p class="lead">${tx(e.day)}</p><p class="time display">${tx(e.time)}</p><p class="where">${tx(W.venue.name)}, ${tx(W.venue.address)}</p>`,
         bottom: i === events.length - 1 ? `<div id="save">${saveButton(UI.saveBoth)}</div>${googleLinks()}${saveNote}` : ""
       })),
@@ -195,7 +196,12 @@
   }
 
   const words = (where, html) => (html.trim() ? `<div class="words words--${where}">${html}</div>` : "");
-  const frameSvg = '<svg class="frame" aria-hidden="true"><rect class="outer"/><rect class="inner"/></svg>';
+  // outlines.js (made by tools/outlines/build.py) traces the people in each slide photo; a photo without one gets no spark.
+  const OUTLINES = window.OUTLINES || {};
+  const sparkCanvas = (photo) => (OUTLINES[photo]?.lines.length ? `<canvas class="spark" data-photo="${esc(photo)}" aria-hidden="true"></canvas>` : "");
+  // The frame's two lower corners carry a small muggu, drawn in index.html (#muggu); the upper ones hold the charm and buttons.
+  const frameSvg = '<svg class="frame" aria-hidden="true"><rect class="outer"/><rect class="inner"/>' +
+    '<g class="muggu"><use href="#muggu" width="30" height="30" data-corner="left"/><use href="#muggu" width="30" height="30" data-corner="right"/></g></svg>';
 
   // Wide-screen sides: the still date page stays put; the others alternate, words left then right.
   function sideClass(pages, i) {
@@ -213,6 +219,7 @@
           <article class="page${pg.cover ? " page--cover" : ""}${pg.cls ? ` ${pg.cls}` : ""}${sideClass(pages, i)}" aria-label="${esc(pg.label)}" style="z-index:${i + 1}">
             <div class="page__blur" aria-hidden="true" style="background-image:url('${esc(pg.photo)}')"></div>
             <img class="print" src="${esc(pg.photo)}" alt="${esc(pg.alt)}"${pg.focus ? ` style="object-position:${esc(pg.focus)}"` : ""} ${i < 2 ? 'fetchpriority="high"' : 'loading="lazy"'} decoding="async" />
+            ${sparkCanvas(pg.photo)}
             ${pg.polaroids?.length ? `<div class="polaroids${pg.polaroidsAt === "upper" ? " polaroids--upper" : ""}">${pg.polaroids.map(([src, alt], j) =>
               `<figure class="polaroid" style="--r:${[-7, 5, -3, 6][j % 4]}deg"><img src="${esc(src)}" alt="${esc(alt)}" loading="lazy" decoding="async" /></figure>`).join("")}</div>` : ""}
             ${words("top", pg.top)}${words("bottom", pg.bottom)}
@@ -248,6 +255,7 @@
           <article class="page">
             <div class="page__blur" aria-hidden="true" style="background-image:url('${esc(c.photo)}')"></div>
             <img class="print" src="${esc(c.photo)}" alt="${esc(c.photoAlt)}"${c.photoFocus ? ` style="object-position:${esc(c.photoFocus)}"` : ""} loading="lazy" decoding="async" />
+            ${sparkCanvas(c.photo)}
             ${words("bottom", `<p class="blessing display">${tx(c.blessing)}</p><p class="names display"><span class="nm">${tx(W.groom)}</span><span class="amp" aria-hidden="true">&amp;</span><span class="sr"> and </span><span class="nm">${tx(W.bride)}</span></p><p class="date display">${esc(W.dateShort)}</p><p class="tag">${esc(W.hashtag)}</p><div>${saveButton(UI.save)}</div>${rsvpButton()}${saveNote}`)}
           </article>
           ${frameSvg}
@@ -334,8 +342,13 @@
   const RENDER = {
     film(stage, p) {
       const u = filmStart() + p * filmSpan();
+      // The muggu corners belong to the cover: they fade as the second page rises over it.
+      stage.querySelector(".muggu").style.opacity = String(1 - smooth(range(u, 1 - FILM.rise, 1)));
       stage.querySelectorAll(".page").forEach((pg, i) => {
         const rise = i === 0 ? 1 : smooth(range(u, i - FILM.rise, i));
+        // A landed page's gold heading catches one sweep of light (style.css); it can play again on the way back.
+        pg.classList.toggle("is-landed", !reduced && u >= i - 0.02 && u < i + 0.9);
+        if (pg.classList.contains("page--akshintalu")) akshintalu = smooth(range(u, i - FILM.rise, i)) * (1 - smooth(range(u, i + 0.75, i + 1)));
         if (reduced) pg.style.opacity = String(rise);
         else pg.style.clipPath = rise >= 1 ? "none" : `inset(${((1 - rise) * 100).toFixed(2)}% 0 0 0)`;
         pg.style.visibility = rise <= 0 ? "hidden" : "";
@@ -361,6 +374,9 @@
             }
           }
           pg.querySelector(".print").style.transform = `${shift}scale(${scale.toFixed(4)})`;
+          // The spark runs its course while the page is on screen, from rising (or the film's start) to covered.
+          const spark = pg.querySelector(".spark");
+          if (spark) drawSpark(spark, range(u, i === 0 ? filmStart() : i - FILM.rise, i + 1), scale);
         }
 
         // Polaroids drop in one after another as the page pulls back (on phones too, where nothing else moves).
@@ -385,7 +401,17 @@
         const a = BACK.lineFrom + lineIndex(el) * BACK.lineStep;
         writeLine(el, easeOut(range(p, a, a + BACK.lineLen)));
       });
-      if (!reduced) stage.querySelector(".print").style.transform = `scale(${(1.1 - 0.1 * easeOut(range(p, 0, 0.8))).toFixed(4)})`;
+      if (reduced) return;
+      const scale = 1.1 - 0.1 * easeOut(range(p, 0, 0.8));
+      stage.querySelector(".print").style.transform = `scale(${scale.toFixed(4)})`;
+      stage.querySelector(".page").classList.toggle("is-landed", p > 0.4);
+      // The page ends here, so its spark stops short of fading out and stays with the couple; arriving at the very
+      // end lights their whole outline once.
+      const spark = stage.querySelector(".spark");
+      if (!spark) return;
+      drawSpark(spark, p * 0.9, scale);
+      if (p > 0.97) playFinale(spark);
+      else if (p < 0.85) resetFinale(spark);
     },
     reel(stage, p) {
       const track = stage.querySelector(".reel__track");
@@ -393,6 +419,141 @@
       track.style.transform = `translate3d(${(-p * travel).toFixed(1)}px, 0, 0)`;
     }
   };
+
+  // ---------- Gold sparks (phones): a spark with a fading tail runs along the couple's outline as the page scrolls ----------
+  // Wide screens show the whole photo beside the words instead, and reduced motion keeps the photos still.
+  const sparks = new WeakMap();
+  // 0 → 1 while the Muhurtham page is on screen; the falling gold turns to akshintalu (turmeric rice) by this much.
+  let akshintalu = 0;
+  const SPARK = { tail: 0.4, maxTail: 420, steps: 56, glow: 12, fadeIn: 0.08, fadeOut: 0.92 };
+
+  // A line's points in page pixels, with the distance along it to each point, so the spark moves at an even pace.
+  function sparkTrack({ closed, points }, ox, oy, pw, ph) {
+    const n = points.length / 2, m = n + (closed ? 1 : 0);
+    const xs = new Float32Array(m), ys = new Float32Array(m), at = new Float32Array(m);
+    for (let k = 0; k < m; k++) {
+      const j = (k % n) * 2;
+      xs[k] = ox + (points[j] / 1000) * pw;
+      ys[k] = oy + (points[j + 1] / 1000) * ph;
+      if (k) at[k] = at[k - 1] + Math.hypot(xs[k] - xs[k - 1], ys[k] - ys[k - 1]);
+    }
+    return { xs, ys, at, total: at[m - 1], closed };
+  }
+
+  function sparkPoint(line, d) {
+    const { xs, ys, at, total, closed } = line;
+    d = closed ? ((d % total) + total) % total : clamp(d, 0, total);
+    let lo = 0, hi = at.length - 1;
+    while (hi - lo > 1) { const mid = (lo + hi) >> 1; if (at[mid] <= d) lo = mid; else hi = mid; }
+    const k = (d - at[lo]) / Math.max(1e-6, at[hi] - at[lo]);
+    return [xs[lo] + (xs[hi] - xs[lo]) * k, ys[lo] + (ys[hi] - ys[lo]) * k];
+  }
+
+  function wordsTop(page) {
+    const first = page.querySelector(".words--bottom")?.firstElementChild;
+    return first ? first.getBoundingClientRect().top - page.getBoundingClientRect().top : Infinity;
+  }
+
+  function sizeSparks() {
+    const dpr = Math.min(devicePixelRatio || 1, 2);
+    album.querySelectorAll(".spark").forEach((canvas) => {
+      sparks.delete(canvas);
+      if (wide.matches || reduced) return;
+      const page = canvas.parentElement, img = page.querySelector(".print");
+      canvas.width = Math.round(page.clientWidth * dpr);
+      canvas.height = Math.round(page.clientHeight * dpr);
+      // Where the photo lands: object-fit: cover inside the print's box, placed by its object-position.
+      const { ratio, lines } = OUTLINES[canvas.dataset.photo];
+      const bw = img.offsetWidth, bh = img.offsetHeight;
+      const [fx, fy] = getComputedStyle(img).objectPosition.split(" ").map((v) => (v.endsWith("%") ? parseFloat(v) / 100 : 0.5));
+      const pw = Math.max(bw, bh * ratio), ph = pw / ratio;
+      const ox = img.offsetLeft + (bw - pw) * fx, oy = img.offsetTop + (bh - ph) * fy;
+      sparks.set(canvas, {
+        ctx: canvas.getContext("2d"), dpr, blank: false, t: 0, scale: 1, boost: 0, finale: false,
+        cx: img.offsetLeft + bw / 2, cy: img.offsetTop + bh / 2, // the print zooms about its centre
+        hush: wordsTop(page), // the finale's outline fades out above the page's lower words
+        lines: lines.map((l) => sparkTrack(l, ox, oy, pw, ph))
+      });
+    });
+  }
+
+  // t runs 0 → 1 over the page's time on screen; scale is the print's current zoom.
+  function drawSpark(canvas, t, scale) {
+    const s = sparks.get(canvas);
+    if (!s) return;
+    s.t = t; s.scale = scale;
+    const fade = smooth(range(t, 0, SPARK.fadeIn)) * (1 - smooth(range(t, SPARK.fadeOut, 1)));
+    if (fade <= 0 && s.blank) return;
+    const { ctx } = s;
+    ctx.setTransform(s.dpr, 0, 0, s.dpr, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    s.blank = fade <= 0;
+    if (s.blank) return;
+    const at = (line, d) => {
+      const [x, y] = sparkPoint(line, d);
+      return [s.cx + (x - s.cx) * scale, s.cy + (y - s.cy) * scale];
+    };
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    for (const line of s.lines) {
+      if (s.boost > 0) {
+        // The finale: the whole outline in a soft gold haze with a fine bright line through it.
+        ctx.beginPath();
+        for (let k = 0; k < line.xs.length; k++) {
+          const x = s.cx + (line.xs[k] - s.cx) * scale, y = s.cy + (line.ys[k] - s.cy) * scale;
+          if (k) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        }
+        const fadeAbove = (r, g, b, a) => {
+          if (!Number.isFinite(s.hush)) return `rgba(${r}, ${g}, ${b}, ${a})`;
+          const grad = ctx.createLinearGradient(0, s.hush - 90, 0, s.hush - 10);
+          grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, ${a})`);
+          grad.addColorStop(1, `rgba(${r}, ${g}, ${b}, 0)`);
+          return grad;
+        };
+        ctx.strokeStyle = fadeAbove(255, 190, 70, (0.22 * s.boost * fade).toFixed(3));
+        ctx.lineWidth = 6;
+        ctx.stroke();
+        ctx.strokeStyle = fadeAbove(255, 224, 140, (0.75 * s.boost * fade).toFixed(3));
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+      const head = t * line.total, tail = Math.min(line.total * SPARK.tail, SPARK.maxTail);
+      let prev = at(line, head - tail);
+      for (let k = 1; k <= SPARK.steps; k++) {
+        const f = k / SPARK.steps, next = at(line, head - tail * (1 - f));
+        ctx.strokeStyle = `rgba(255, 214, 110, ${(fade * f * f).toFixed(3)})`;
+        ctx.lineWidth = 0.5 + 2 * f;
+        ctx.beginPath(); ctx.moveTo(prev[0], prev[1]); ctx.lineTo(next[0], next[1]); ctx.stroke();
+        prev = next;
+      }
+      const [x, y] = prev, glow = ctx.createRadialGradient(x, y, 0, x, y, SPARK.glow);
+      glow.addColorStop(0, `rgba(255, 250, 225, ${fade})`);
+      glow.addColorStop(0.25, `rgba(255, 212, 96, ${(0.85 * fade).toFixed(3)})`);
+      glow.addColorStop(1, "rgba(255, 190, 60, 0)");
+      ctx.fillStyle = glow;
+      ctx.beginPath(); ctx.arc(x, y, SPARK.glow, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  // The back cover's finale: on arriving at the very end, the whole outline glows up and settles back to the spark.
+  const FINALE_MS = 2600;
+  function playFinale(canvas) {
+    const s = sparks.get(canvas);
+    if (!s || s.finale) return;
+    s.finale = true;
+    const start = performance.now();
+    const step = (now) => {
+      const k = (now - start) / FINALE_MS;
+      s.boost = smooth(range(k, 0, 0.35)) * (1 - smooth(range(k, 0.6, 1)));
+      drawSpark(canvas, s.t, s.scale);
+      if (k < 1 && sparks.get(canvas) === s) requestAnimationFrame(step); // stops if a resize rebuilt the spark
+    };
+    requestAnimationFrame(step);
+  }
+  function resetFinale(canvas) {
+    const s = sparks.get(canvas);
+    if (s) s.finale = false;
+  }
 
   // On wide screens each film print is laid out at its full size (cropped by its page, placed by its photoFocus),
   // so shrinking it uncovers the whole photo. zoom holds how far it shrinks, how far its centre is off screen-centre,
@@ -439,6 +600,11 @@
     album.querySelectorAll(".frame").forEach((svg) => {
       const { width: w, height: h } = svg.getBoundingClientRect();
       svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+      // Each muggu sits just inside the inner line's lower corner, mirrored to face into the page.
+      svg.querySelectorAll(".muggu use").forEach((use) => {
+        const left = use.dataset.corner === "left";
+        use.setAttribute("transform", `translate(${left ? 22 : w - 22} ${h - 22}) scale(${left ? 1 : -1} -1)`);
+      });
       for (const [cls, inset] of [[".outer", 12], [".inner", 18]]) {
         const rect = svg.querySelector(cls);
         rect.setAttribute("x", inset);
@@ -468,7 +634,7 @@
     });
   }
 
-  function refresh() { album.querySelector(".film").style.height = filmHeight(); sizeReel(); sizeFrames(); sizeZoom(); sizePolaroids(); stages.forEach((s) => last.set(s, -1)); lenis?.resize(); }
+  function refresh() { album.querySelector(".film").style.height = filmHeight(); sizeReel(); sizeFrames(); sizeZoom(); sizePolaroids(); sizeSparks(); stages.forEach((s) => last.set(s, -1)); lenis?.resize(); }
   function bind() {
     stages = [...album.querySelectorAll("[data-stage]")];
     refresh();
@@ -495,7 +661,10 @@
       return { s, r, p: clamp(-r.top / Math.max(1, r.height - vh)) };
     });
     for (const { s, r, p } of reads) {
-      if (r.bottom < -vh * 0.25 || r.top > vh * 1.25) continue;
+      if (r.bottom < -vh * 0.25 || r.top > vh * 1.25) {
+        if (s.dataset.stage === "film") akshintalu = 0; // a jump straight past the film ends the shower too
+        continue;
+      }
       if (Math.abs(p - last.get(s)) < 0.00005) continue;
       last.set(s, p);
       RENDER[s.dataset.stage](s, p);
@@ -510,7 +679,8 @@
     document.body.append(canvas);
     const ctx = canvas.getContext("2d");
     const GOLDS = ["#c9a24a", "#d9b65c", "#e8c46a", "#a8842f"];
-    let w = 0, h = 0, dpr = 1, lastY = scrollY, stir = 0;
+    const TURMERIC = ["#e8b923", "#f0c53a", "#d9a21b", "#f4d35e"];
+    let w = 0, h = 0, dpr = 1, lastY = scrollY, stir = 0, rice = 0;
     const flakes = [];
     const spawn = (y) => ({
       x: Math.random() * w, y,
@@ -519,6 +689,8 @@
       sway: Math.random() * Math.PI * 2, swaySpeed: 0.5 + Math.random() * 1.1,
       spin: Math.random() * Math.PI * 2, spinSpeed: 1.2 + Math.random() * 2.8,
       color: GOLDS[Math.floor(Math.random() * GOLDS.length)],
+      // On the Muhurtham page each flake becomes a grain once the shower passes its pick, so they turn one by one.
+      pick: Math.random(), grain: 4 + Math.random() * 2.5, turmeric: TURMERIC[Math.floor(Math.random() * TURMERIC.length)],
     });
     function resize() {
       dpr = Math.min(devicePixelRatio || 1, 2);
@@ -535,16 +707,27 @@
       lastY = scrollY;
       stir += (Math.min(speed, 3000) - stir) * Math.min(1, dt * 5);
       const boost = 1 + Math.min(stir / 300, 5);
+      rice += (akshintalu - rice) * Math.min(1, dt * 2.5);
       ctx.setTransform(1, 0, 0, 1, 0, 0);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       for (const f of flakes) {
-        f.y += f.fall * boost * dt;
+        const grain = f.pick < rice;
+        f.y += f.fall * (grain ? 1.35 : 1) * boost * dt; // rice falls a little heavier than foil
         f.sway += f.swaySpeed * dt;
         f.spin += f.spinSpeed * boost * dt;
         if (f.y > h + 12) Object.assign(f, spawn(-12));
         // Turning foil: thin and dim edge-on, wide and bright face-on.
-        const face = Math.abs(Math.cos(f.spin));
         const tilt = Math.sin(f.sway) * 0.6;
+        if (grain) {
+          const turn = f.spin * 0.35 + tilt;
+          ctx.setTransform(dpr * Math.cos(turn), dpr * Math.sin(turn), -dpr * Math.sin(turn), dpr * Math.cos(turn),
+            dpr * (f.x + Math.sin(f.sway) * 8), dpr * f.y);
+          ctx.globalAlpha = 0.92;
+          ctx.fillStyle = f.turmeric;
+          ctx.beginPath(); ctx.ellipse(0, 0, f.grain / 2, 1.05, 0, 0, Math.PI * 2); ctx.fill();
+          continue;
+        }
+        const face = Math.abs(Math.cos(f.spin));
         ctx.setTransform(dpr * Math.cos(tilt), dpr * Math.sin(tilt), -dpr * Math.sin(tilt), dpr * Math.cos(tilt),
           dpr * (f.x + Math.sin(f.sway) * 14), dpr * f.y);
         ctx.globalAlpha = 0.4 + 0.55 * face;
