@@ -117,6 +117,7 @@ window.WEDDING = {
     {
       name: { en: "Muhurtham", te: "ముహూర్తం" },
       emblem: "venkateswara", // Lord Venkateswara with chakram and shankham above the heading
+      akshintalu: true, // the falling gold turns to a shower of turmeric rice while this page is on screen
       start: "2027-02-21T03:00:00+05:30",
       end: "2027-02-21T04:00:00+05:30",
       day: { en: "Sunday, 21 February 2027", te: "ఆదివారం, 21 ఫిబ్రవరి 2027" },

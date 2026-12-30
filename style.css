@@ -2,6 +2,7 @@
    set on the photo in gold and cream. Three inks only: album maroon, gold foil, cream. */
 
 :root {
+  --foil: linear-gradient(180deg, #fff4c8 0%, #f6d77e 26%, #d4a640 48%, #b8862c 56%, #f0cf78 70%, #fbe7a6 84%, #a97a26 100%);
   --maroon: #4a0f1c;
   --maroon-deep: #2e0811;
   --shade: 30, 5, 11; /* maroon-black, as rgb parts for the shade behind words */
@@ -116,6 +117,9 @@ html[lang="te"] .display { font-family: var(--display-te); letter-spacing: 0; }
 .print { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
 /* Wide screens only: the same photo, out of focus, fills the sides once the print pulls back to its whole frame. */
 .page__blur { display: none; }
+/* The gold spark tracing the couple (phones): over the photo, under the polaroids and words. */
+.spark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+@media (min-aspect-ratio: 1/1) { .spark { display: none; } }
 .print--sized { inset: auto; max-width: none; object-fit: fill; }
 
 /* The gold edge that leads each page as it rises over the last. */
@@ -243,7 +247,12 @@ html:not([lang="te"]) .page--invite .stack::first-line, html:not([lang="te"]) .p
 .frame .inner { stroke-width: 1; stroke-opacity: 0.45; }
 .js .film .frame rect { animation: draw 2.2s var(--ease-out) 0.15s both; }
 .js .film .frame .inner { animation-delay: 0.45s; }
-.no-entrance .film .frame rect { animation: none; }
+.no-entrance .film .frame rect, .no-entrance .film .frame .muggu use { animation: none; }
+/* Muggu corners: fine and faint, drawn in after the frame on the cover, and as the back cover settles. */
+.frame .muggu use { color: var(--gold); stroke: var(--gold); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1; opacity: 0.7; }
+.js .film .frame .muggu use { animation: draw 1.8s var(--ease-out) 1.2s both; }
+.back .frame .muggu use { stroke-dashoffset: 1; }
+.back .page.is-landed ~ .frame .muggu use { animation: draw 1.8s var(--ease-out) 0.3s both; }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
 /* ---------- Actions: foil label and foil outline ---------- */
@@ -341,7 +350,7 @@ html[lang="te"] .countdown .label { letter-spacing: 0; text-transform: none; fon
 @supports ((background-clip: text) or (-webkit-background-clip: text)) {
   .title, .time, .page--cover .te-title, .names .nm, .names .amp, .date, .page .name,
   .countdown .digit, .married, .reel__head h2 {
-    background-image: linear-gradient(180deg, #fff4c8 0%, #f6d77e 26%, #d4a640 48%, #b8862c 56%, #f0cf78 70%, #fbe7a6 84%, #a97a26 100%);
+    background-image: var(--foil);
     background-size: 100% 1lh; background-repeat: repeat-y;
     -webkit-background-clip: text; background-clip: text;
     color: transparent; -webkit-text-fill-color: transparent;
@@ -355,6 +364,23 @@ html[lang="te"] .countdown .label { letter-spacing: 0; text-transform: none; fon
       drop-shadow(0 1px 0 #4f320a) drop-shadow(0 4px 6px rgba(20, 4, 8, 0.55));
   }
 }
+/* One sweep of light across a landed page's gold heading, like foil catching a lamp (script.js sets .is-landed).
+   --sheen is registered so it animates; where it isn't, the band jumps between its two off-text ends unseen. */
+@property --sheen { syntax: "<percentage>"; inherits: false; initial-value: 110%; }
+@keyframes sheen { from { --sheen: 110%; } to { --sheen: -10%; } }
+@supports ((background-clip: text) or (-webkit-background-clip: text)) {
+  .title, .names .nm, .page .name {
+    background-image: linear-gradient(105deg, transparent 43%, rgba(255, 251, 232, 0.95) 50%, transparent 57%), var(--foil);
+    background-size: 260% 100%, 100% 1lh;
+    background-repeat: no-repeat, repeat-y;
+    background-position: var(--sheen) 0, 0 0;
+  }
+  .names .nm { background-size: 260% 100%, 100% 100%; }
+  .is-landed :is(.title, .names .nm, .page .name) { animation: sheen 1.8s linear 0.2s both; /* even pace: the band is on the word about a second */ }
+  .is-landed :is(.names .nm ~ .nm, .page .name ~ .name) { animation-delay: 0.5s; } /* the second name a beat later */
+  .page--cover.is-landed .names .nm { animation-delay: 1.7s; } /* after the cover's words have risen in */
+  .page--cover.is-landed .names .nm ~ .nm { animation-delay: 2s; }
+}
 /* Small gold labels stay solid for legibility, in a richer gold with a slight raised edge. */
 .back .tag, .btn--line, .links a:hover { color: #f3d37c; text-shadow: 0 1px 0 #5a3a0c, 0 2px 6px rgba(20, 4, 8, 0.5); }
 
@@ -363,7 +389,8 @@ html[lang="te"] .countdown .label { letter-spacing: 0; text-transform: none; fon
 .noscript p { margin-bottom: 10px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .hint svg, .countdown .digit.tick, .js .page--cover .line, .js .film .frame rect { animation: none; }
+  .hint svg, .countdown .digit.tick, .js .page--cover .line, .js .film .frame rect, .frame .muggu use { animation: none; }
+  .back .frame .muggu use { stroke-dashoffset: 0; }
   .btn, .lang button { transition: none; }
 }
 
