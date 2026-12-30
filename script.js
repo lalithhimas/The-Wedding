@@ -206,7 +206,7 @@
 
   function filmSection(pages) {
     return `
-    <section class="stage film" data-stage="film" style="height:${((pages.length - FILM_TAIL) * 160 + 100).toFixed(0)}svh">
+    <section class="stage film" data-stage="film" style="height:${filmHeight()}">
       <div class="stage__pin">
         <div class="sheet">
           ${pages.map((pg, i) => `
@@ -305,9 +305,15 @@
   const easeOut = (x) => 1 - (1 - x) ** 3;
   const smooth = (x) => x * x * (3 - 2 * x);
 
-  // The film runs on u, from 0 to pageCount - FILM_TAIL; page i owns [i, i + 1). The tail leaves the last page
+  // The film runs on u, from filmStart() to pageCount - FILM_TAIL; page i owns [i, i + 1). The tail leaves the last page
   // time to pull back and drop its polaroids before the reel scrolls in.
   const FILM_TAIL = 0.08;
+  // Phones: the cover has nothing to play out (its words arrive on load, it has no polaroids), so the film starts
+  // half a page in and the next page rises after a short scroll. Wide screens keep it for the cover's pull-back.
+  const COVER_SKIP = 0.5;
+  const filmStart = () => (wide.matches ? 0 : COVER_SKIP);
+  const filmSpan = () => pageCount - FILM_TAIL - filmStart();
+  const filmHeight = () => `${(filmSpan() * 160 + 100).toFixed(0)}svh`;
   //   i - 0.25 … i        page i rises over page i - 1, a gold edge leading it
   //   i - 0.25 … i + 0.75 its print settles from 1.14× to 1×
   //   i - 0.18 … i + 0.3  its lines write in while it rises, one after another (bottom block after the top)
@@ -327,8 +333,7 @@
 
   const RENDER = {
     film(stage, p) {
-      const n = pageCount;
-      const u = p * (n - FILM_TAIL);
+      const u = filmStart() + p * filmSpan();
       stage.querySelectorAll(".page").forEach((pg, i) => {
         const rise = i === 0 ? 1 : smooth(range(u, i - FILM.rise, i));
         if (reduced) pg.style.opacity = String(rise);
@@ -463,7 +468,7 @@
     });
   }
 
-  function refresh() { sizeReel(); sizeFrames(); sizeZoom(); sizePolaroids(); stages.forEach((s) => last.set(s, -1)); lenis?.resize(); }
+  function refresh() { album.querySelector(".film").style.height = filmHeight(); sizeReel(); sizeFrames(); sizeZoom(); sizePolaroids(); stages.forEach((s) => last.set(s, -1)); lenis?.resize(); }
   function bind() {
     stages = [...album.querySelectorAll("[data-stage]")];
     refresh();
@@ -474,7 +479,7 @@
   function goToPage(i) {
     const film = album.querySelector(".film");
     const top = film.getBoundingClientRect().top + scrollY;
-    const y = top + ((i + 0.2) / (pageCount - FILM_TAIL)) * (film.offsetHeight - innerHeight);
+    const y = top + clamp((i + 0.2 - filmStart()) / filmSpan()) * (film.offsetHeight - innerHeight);
     if (Math.abs(scrollY - y) < innerHeight * 0.2) return;
     lenis ? lenis.scrollTo(y, { duration: 1.2 }) : scrollTo(0, y);
   }
