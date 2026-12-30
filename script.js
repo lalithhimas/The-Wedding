@@ -476,12 +476,15 @@
     album.querySelectorAll(".reel img, .film .print").forEach((img) => img.complete || img.addEventListener("load", refresh, { once: true }));
   }
 
-  function goToPage(i) {
+  // done runs once the page is on screen; two frames later, so the scroll loop has drawn it visible.
+  function goToPage(i, done) {
     const film = album.querySelector(".film");
     const top = film.getBoundingClientRect().top + scrollY;
     const y = top + clamp((i + 0.2 - filmStart()) / filmSpan()) * (film.offsetHeight - innerHeight);
-    if (Math.abs(scrollY - y) < innerHeight * 0.2) return;
-    lenis ? lenis.scrollTo(y, { duration: 1.2 }) : scrollTo(0, y);
+    const settled = () => done && requestAnimationFrame(() => requestAnimationFrame(done));
+    if (Math.abs(scrollY - y) < innerHeight * 0.2) return settled();
+    if (lenis) lenis.scrollTo(y, { duration: 1.2, onComplete: settled });
+    else { scrollTo(0, y); settled(); }
   }
 
   function frame() {
@@ -563,11 +566,15 @@
     requestAnimationFrame(loop);
   };
 
-  // The skip link goes to the Muhurtham page's save-the-dates button (focusing it scrolls there).
+  // The skip link goes to the Muhurtham page's save-the-dates button. That page stays hidden until it has risen,
+  // and a hidden button can't take focus, so scroll to the page first and focus the button once it shows.
   document.addEventListener("click", (ev) => {
     if (!ev.target.closest('a[href="#save"]')) return;
     ev.preventDefault();
-    album.querySelector("#save [data-save]")?.focus();
+    const button = album.querySelector("#save [data-save]");
+    if (!button) return;
+    const page = button.closest(".page");
+    goToPage([...album.querySelectorAll(".film .page")].indexOf(page), () => button.focus({ preventScroll: true }));
   });
 
   document.querySelectorAll(".lang button").forEach((b) =>
