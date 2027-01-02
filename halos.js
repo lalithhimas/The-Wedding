@@ -2,7 +2,6 @@
 // Each slide photo's halo: soft light behind the couple, shown on phones.
 window.HALOS = {
   "images/album/cover.jpg": "images/album/halo/cover.png",
-  "images/album/invite.jpg": "images/album/halo/invite.png",
   "images/album/lake-1.jpg": "images/album/halo/lake-1.png",
   "images/album/muhurtham.jpg": "images/album/halo/muhurtham.png",
   "images/album/venue.jpg": "images/album/halo/venue.png"

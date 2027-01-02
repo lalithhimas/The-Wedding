@@ -2,7 +2,7 @@
 
 Run from the repository root on macOS 14 or later, naming every slide photo; each run rewrites halos.js:
 
-    python3 tools/halo/build.py images/album/cover.jpg images/album/invite.jpg images/album/lake-1.jpg \
+    python3 tools/halo/build.py images/album/cover.jpg images/album/lake-1.jpg \
         images/album/muhurtham.jpg images/album/venue.jpg
 
 Rerun it after swapping a slide photo; a photo missing from halos.js simply gets no halo.
