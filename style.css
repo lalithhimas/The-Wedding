@@ -201,7 +201,7 @@ html:not([lang="te"]) .page--invite .stack::first-line, html:not([lang="te"]) .p
   .page--invite .words--top p:not(.name) { font-size: 0.875rem; }
   .page--invite .words--top .name { font-size: clamp(1.875rem, 8.2vw, 2.5rem); }
   /* A taller print, cropped at the steps, sets the couple lower so the full invitation text clears them. */
-  .page--invite .print, .page--invite .halo { height: 113%; }
+  .page--invite .print { height: 113%; }
   html[lang="te"] .page--invite .words--top { line-height: 1.5; }
 }
 
