@@ -5,8 +5,8 @@
    { en: "English", te: "తెలుగు" }.
    Keep the quotes and commas as they are.
 
-   NOTE: the Telugu text is a draft. Please have it checked by
-   a native speaker in the family before sharing the link.
+   The Telugu text has been checked by a native speaker. Have
+   any new or changed Telugu checked the same way.
    ============================================================ */
 
 window.WEDDING = {
