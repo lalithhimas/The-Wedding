@@ -33,7 +33,7 @@ It is the couple's own invitation, built around their own pre-wedding shoot, inc
   - Muhurtham: Sunday, 21 February 2027, 3 am – 4 am (the wedding date; the countdown targets this date)
 - **Past:** Engagement, Monday, 16 November 2026, Nimmanapalli. Not shown on the page (the couple removed the line on 27 Dec 2026).
 - **Unconfirmed, hidden until filled in `config.js`:** Mehendi, Haldi and Sangeet dates, WhatsApp RSVP number (the current `919876543210` is a placeholder), Google Maps share link, stay and weather notes, Instagram URL, music.
-- **Languages:** English and Telugu, with a switch. The Telugu text is drafted by Claude and **must be checked by a native speaker before launch**.
+- **Languages:** English and Telugu, with a switch. The Telugu text has been checked by a native speaker; any new Telugu needs the same check.
 - Pre-wedding photos are under `images/couple pics/` (about 32 MB). Three are 8192 px originals (`ADHI0069`, `ADHI0074`, `ADHI0178`). Publish web-sized copies, not the originals.
 
 ## Brand Commitments

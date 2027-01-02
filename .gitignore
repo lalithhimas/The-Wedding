@@ -10,3 +10,4 @@ images/pre-wedding/
 # Original tracks as dropped in; the site plays audio/background-music.m4a, a quieter re-encode
 audio/AUDIO-*.mp3
 audio/copy_*.m4a
+__pycache__/

@@ -117,9 +117,10 @@ html[lang="te"] .display { font-family: var(--display-te); letter-spacing: 0; }
 .print { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; will-change: transform; }
 /* Wide screens only: the same photo, out of focus, fills the sides once the print pulls back to its whole frame. */
 .page__blur { display: none; }
-/* The gold spark tracing the couple (phones): over the photo, under the polaroids and words. */
-.spark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-@media (min-aspect-ratio: 1/1) { .spark { display: none; } }
+/* The halo behind the couple (phones): laid over the photo exactly like the print, under the polaroids and words.
+   script.js sets its zoom and strength with the scroll. */
+.halo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: 50% 50%; pointer-events: none; opacity: 0; will-change: transform, opacity; }
+@media (min-aspect-ratio: 1/1) { .halo { display: none; } }
 .print--sized { inset: auto; max-width: none; object-fit: fill; }
 
 /* The gold edge that leads each page as it rises over the last. */
@@ -200,7 +201,7 @@ html:not([lang="te"]) .page--invite .stack::first-line, html:not([lang="te"]) .p
   .page--invite .words--top p:not(.name) { font-size: 0.875rem; }
   .page--invite .words--top .name { font-size: clamp(1.875rem, 8.2vw, 2.5rem); }
   /* A taller print, cropped at the steps, sets the couple lower so the full invitation text clears them. */
-  .page--invite .print { height: 113%; }
+  .page--invite .print, .page--invite .halo { height: 113%; }
   html[lang="te"] .page--invite .words--top { line-height: 1.5; }
 }
 
@@ -310,7 +311,8 @@ html[lang="te"] .countdown .label { letter-spacing: 0; text-transform: none; fon
   position: relative; flex: none;
   height: clamp(260px, 50svh, 520px);
   padding: 10px; background: var(--cream);
-  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45);
+  /* The drop shadow, then the same warm light as the slides' halos glowing softly around the white frame. */
+  box-shadow: 0 18px 36px rgba(0, 0, 0, 0.45), 0 0 26px 4px rgba(255, 240, 206, 0.35);
   rotate: var(--tilt, 0deg);
 }
 .mount img { height: 100%; width: auto; }
